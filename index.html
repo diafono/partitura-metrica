@@ -92,6 +92,9 @@ body.pinned main{padding-left:calc(var(--panel-w) + 36px)}
 .sh-head{position:sticky;top:env(safe-area-inset-top,0px);z-index:2;background:var(--sheet);border-bottom:1px solid var(--rule);border-radius:4px 4px 0 0;padding:10px 0 0}
 .sh-title{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:0 14px 6px;font:12px/1.4 var(--f-data);color:var(--ink-2)}
 .sh-title b{color:var(--ink);font-weight:500;font-size:13px}
+.sh-form{padding:0 14px 8px;font:12px/1.5 var(--f-data);color:var(--ink-2);display:flex;flex-direction:column;gap:1px}
+.sh-form:empty{display:none}
+.sh-form b{color:var(--accent);font-weight:500}
 .sh-title span{text-align:right}
 .sh-cols{display:block}
 .layers{display:flex;gap:4px;flex-wrap:wrap;padding:0 14px 8px}
@@ -193,6 +196,9 @@ To the Father through the features of men's faces.</textarea>
     <label class="row"><span>Comparar A y B</span><input type="checkbox" id="cmp" checked></label>
     <label class="row"><span>h aspirada (Siglo de Oro) en este poema</span><input type="checkbox" id="asp"></label>
     <button class="btn" id="resetOv">Quitar correcciones</button>
+    <h2>Tipos de verso</h2>
+    <textarea id="types" aria-label="Tabla de tipos de verso" spellcheck="false" style="height:150px;font:11px/1.45 var(--f-data)"></textarea>
+    <button class="btn" id="typesReset">Restaurar tabla</button>
     <h2>Cómo se lee</h2>
     <div class="legend">
       <div><svg viewBox="0 0 48 30"><g stroke="#6f6b64" stroke-width=".7"><path d="M0 3H48M0 9H48M0 15H48M0 21H48M0 27H48"/></g><text x="0" y="5" font-size="5.5" fill="#aaa59b">a</text><text x="0" y="29" font-size="5.5" fill="#aaa59b">u</text></svg><span>Una línea por vocal. En español, cinco: a arriba, después e, i, o, y u abajo. En italiano, siete: a, ɛ, e, i, ɔ, o, u; las abiertas en tono más claro. En francés, once: a, ɛ, e, œ, ø, ə, i, y, ɔ, o, u; la nasal lleva ~ sobre la nota. En alemán, las mismas once; la vocal larga lleva una raya encima y el diptongo un arco debajo. En inglés, nueve: a, æ, ɛ, e, ə, i, ɔ, o, u.</span></div>
@@ -209,8 +215,8 @@ To the Father through the features of men's faces.</textarea>
 </aside>
 <main>
   <div class="sheets" id="sheets">
-    <section class="sheet" id="sheetA" aria-label="Partitura del poema A"><div class="sh-head"><div class="sh-title" id="titA"></div><div class="layers" id="layA"></div><div class="chips" id="chpA"></div><div class="sh-cols" id="colsA"></div></div><div class="sh-body" id="bodyA"></div></section>
-    <section class="sheet" id="sheetB" aria-label="Partitura del poema B"><div class="sh-head"><div class="sh-title" id="titB"></div><div class="layers" id="layB"></div><div class="chips" id="chpB"></div><div class="sh-cols" id="colsB"></div></div><div class="sh-body" id="bodyB"></div></section>
+    <section class="sheet" id="sheetA" aria-label="Partitura del poema A"><div class="sh-head"><div class="sh-title" id="titA"></div><div class="sh-form" id="frmA"></div><div class="layers" id="layA"></div><div class="chips" id="chpA"></div><div class="sh-cols" id="colsA"></div></div><div class="sh-body" id="bodyA"></div></section>
+    <section class="sheet" id="sheetB" aria-label="Partitura del poema B"><div class="sh-head"><div class="sh-title" id="titB"></div><div class="sh-form" id="frmB"></div><div class="layers" id="layB"></div><div class="chips" id="chpB"></div><div class="sh-cols" id="colsB"></div></div><div class="sh-body" id="bodyB"></div></section>
   </div>
 </main>
 <div id="cap" aria-live="polite"><div class="who" id="capWho"></div><div class="line" id="capLine"></div><div class="det" id="capDet"></div></div>
@@ -1318,8 +1324,8 @@ async function phonemize(words, voice) {
   return es.FS.readFile('out', {encoding: 'utf8'}).split('\n');
 }
 const LVLNAME = ['átona', 'acento débil', 'acento léxico', 'acento de grupo'];
-const LM = 34, RM = 64, GAP = 7, STAFF = GAP * 4;
-const ROWH = 16 + STAFF + 34, STANZA = 18;
+const LM = 34, RM = 118, GAP = 7, STAFF = GAP * 4;
+const ROWH = 16 + STAFF + 34, STANZA = 18, LAB = 14;
 const LAYERS = [['met', 'Métrica'], ['ali', 'Aliteración'], ['tim', 'Timbre y melodía'], ['eco', 'Ecos']];
 // timbre: modo de articulación
 const CLASS = {'ʁ':'vib', 'ʒ':'sib', z:'sib', v:'fri', 'ŋ':'nas', m:'nas', n:'nas', 'ɲ':'nas', l:'lat', 'ʎ':'lat', 'dʒ':'afr', ts:'afr', dz:'afr', 'ɾ':'vib', r:'vib', s:'sib', 'ʃ':'sib', 'tʃ':'afr', p:'osr', t:'osr', k:'osr', ks:'osr', b:'oso', d:'oso', g:'oso', f:'fri', x:'fri'};
@@ -1360,7 +1366,218 @@ function unitsOf(V, M) {
 const stressedPart = p => p.str && p.lvl >= 2;
 
 /* ---------- análisis por capa ---------- */
-function analyse(poem) {
+/* ---------- MARCOS: formas estróficas y tipos de verso ---------- */
+const TYPES_DEFAULT = `# lengua | sílabas | nombre | abreviatura | acentos léxicos obligatorios
+# Se prueban en orden: gana la primera línea que se cumple. Editable.
+es | 11 | Enfático | enf. | 1 6 10
+es | 11 | Heroico | her. | 2 6 10
+es | 11 | Melódico | mel. | 3 6 10
+es | 11 | Horaciano | hor. | 4 6 10
+es | 11 | Común | com. | 6 10
+es | 11 | Sáfico | sáf. | 4 8 10
+es | 11 | Dactílico (de gaita gallega) | dác. | 4 7 10
+es | 11 | Itálico | itál. | 7 10
+es | 8 | Dactílico | dác. | 1 4 7
+es | 8 | Trocaico | troc. | 3 7
+es | 8 | Trocaico | troc. | 5 7
+es | 8 | Mixto | mix. | 7
+it | 11 | A maiore | a magg. | 6 10
+it | 11 | A minore | a min. | 4 10
+fr | 12 | Alejandrino clásico (6//6) | 6//6 | 6 12
+fr | 12 | Trímetro romántico (4/4/4) | 4/4/4 | 4 8 12
+fr | 10 | Decasílabo 4/6 | 4/6 | 4 10
+fr | 10 | Decasílabo 5/5 | 5/5 | 5 10`;
+let TYPES = [];
+function parseTypes(txt) {
+  TYPES = txt.split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#')).map(l => {
+    const p = l.split('|').map(s => s.trim());
+    if (p.length < 5) return null;
+    return {lang: p[0], n: +p[1], name: p[2], ab: p[3], acc: p[4].split(/\s+/).map(Number).filter(Boolean)};
+  }).filter(Boolean);
+}
+const FEET = {iamb: [[0, 1], 'yámbico', 'yámb.'], troch: [[1, 0], 'trocaico', 'troc.'], anap: [[0, 0, 1], 'anapéstico', 'anap.'], dact: [[1, 0, 0], 'dactílico', 'dact.']};
+const FEETN = {1: 'monómetro', 2: 'dímetro', 3: 'trímetro', 4: 'tetrámetro', 5: 'pentámetro', 6: 'hexámetro', 7: 'heptámetro'};
+function verseType(V, lang) {
+  const acc = new Set(V.ms.filter(M => M.lvl >= 2 && M.slot <= V.P && Number.isInteger(M.slot)).map(M => M.slot));
+  if (lang === 'en' || lang === 'de') {
+    const s = V.ms.map(M => M.lvl >= 2 ? 1 : 0);
+    let best = null;
+    Object.entries(FEET).forEach(([k, [t, name, ab]]) => {
+      for (const fem of [0, 1, 2]) {
+        const n = s.length - fem; if (n < t.length) continue;
+        if (fem && s.slice(n).some(x => x)) continue;
+        let cost = 0;
+        for (let i = 0; i < n; i++) { const e = t[i % t.length]; if (e !== s[i]) cost += s[i] ? 1 : 0.4; }
+        // inversión inicial permitida en yambos
+        if (k === 'iamb' && s[0] === 1 && s[1] === 0) cost -= 0.8;
+        if (n % t.length !== 0 && !(k === 'troch' || k === 'dact')) cost += 0.6;
+        const ft = Math.round(n / t.length);
+        const c = cost / s.length + fem * 0.02 + ({iamb: 0, troch: 0.07, anap: 0.1, dact: 0.1})[k];
+        if (!best || c < best.c) best = {c, k, name, ab, ft, fem};
+      }
+    });
+    if (!best || best.c > 0.3) return {ab: 'irreg.', name: 'irregular', acc: [...acc]};
+    return {ab: `${best.ft} ${best.ab}`, name: `${FEETN[best.ft] || best.ft + ' pies'} ${best.name}${best.fem ? ', final femenino' : ''}`, acc: [...acc]};
+  }
+  const t = TYPES.find(t => t.lang === lang && t.n === V.N && t.acc.every(a => acc.has(a)));
+  return t ? {ab: t.ab, name: t.name, acc: [...acc]} : (TYPES.some(t => t.lang === lang && t.n === V.N) ? {ab: 'otro', name: 'sin tipo de la tabla', acc: [...acc]} : null);
+}
+
+// catálogo de formas. lines: medida por verso (número exacto, [mín, máx] o null); rhyme: patrón (letras; "-" libre)
+const R11 = [11, 11], R8 = [8, 8];
+const SON_Q = ['ABBAABBA', 'ABABABAB', 'ABBACDDC', 'ABABCDCD'];
+const SON_T_ES = ['CDCDCD', 'CDECDE', 'CDEDCE', 'CDCCDC', 'CDEDEC', 'CDEECD'];
+const SON_T_FR = ['CCDEED', 'CCDEDE', 'CDCDEE'];
+const rep = (s, n) => s.repeat(Math.ceil(n / s.length)).slice(0, n);
+function tercetos(n) { // ABA BCB CDC ... YZYZ
+  let out = '', L = c => String.fromCharCode(65 + c);
+  let k = 0; while (out.length + 3 <= n - 1) { out += L(k) + L(k + 1) + L(k); k++; }
+  out += L(k); return out.slice(0, n).padEnd(n, '-');
+}
+function couplets(n) { let o = ''; for (let i = 0; i < n; i++) o += String.fromCharCode(65 + Math.floor(i / 2) % 26); return o; }
+const FORMS = {
+  es: [
+    {name: 'Soneto', scope: 'poema', n: 14, lines: R11, rhymes: SON_Q.flatMap(q => SON_T_ES.map(t => q + t)), type: 'cons'},
+    {name: 'Romance', scope: 'poema', min: 6, lines: R8, gen: n => rep('-a', n), type: 'ass'},
+    {name: 'Romance heroico', scope: 'poema', min: 6, lines: R11, gen: n => rep('-a', n), type: 'ass'},
+    {name: 'Romancillo', scope: 'poema', min: 6, lines: [5, 7], gen: n => rep('-a', n), type: 'ass'},
+    {name: 'Tercetos encadenados', scope: 'poema', min: 7, lines: R11, gen: tercetos, type: 'cons', st: 3},
+    {name: 'Silva', scope: 'poema', min: 6, lines: null, silva: true, type: 'cons'},
+    {name: 'Pareado', scope: 'estrofa', n: 2, lines: null, rhymes: ['AA'], type: 'cons'},
+    {name: 'Terceto', scope: 'estrofa', n: 3, lines: R11, rhymes: ['ABA', 'A-A'], type: 'cons'},
+    {name: 'Soleá', scope: 'estrofa', n: 3, lines: R8, rhymes: ['A-A'], type: 'ass'},
+    {name: 'Cuarteto', scope: 'estrofa', n: 4, lines: R11, rhymes: ['ABBA'], type: 'cons'},
+    {name: 'Serventesio', scope: 'estrofa', n: 4, lines: R11, rhymes: ['ABAB'], type: 'cons'},
+    {name: 'Redondilla', scope: 'estrofa', n: 4, lines: R8, rhymes: ['ABBA'], type: 'cons'},
+    {name: 'Cuarteta', scope: 'estrofa', n: 4, lines: R8, rhymes: ['ABAB'], type: 'cons'},
+    {name: 'Copla', scope: 'estrofa', n: 4, lines: R8, rhymes: ['-A-A'], type: 'ass'},
+    {name: 'Seguidilla', scope: 'estrofa', n: 4, lines: [7, 5, 7, 5], rhymes: ['-A-A'], type: 'ass'},
+    {name: 'Estrofa sáfica', scope: 'estrofa', n: 4, lines: [11, 11, 11, 5], rhymes: ['----', 'ABAB'], type: 'cons'},
+    {name: 'Lira', scope: 'estrofa', n: 5, lines: [7, 11, 7, 7, 11], rhymes: ['ABABB'], type: 'cons'},
+    {name: 'Quinteto', scope: 'estrofa', n: 5, lines: R11, rhymes: ['ABABA', 'ABBAB', 'AABBA', 'ABAAB', 'AABAB'], type: 'cons'},
+    {name: 'Quintilla', scope: 'estrofa', n: 5, lines: R8, rhymes: ['ABABA', 'ABBAB', 'AABBA', 'ABAAB', 'AABAB'], type: 'cons'},
+    {name: 'Sextilla', scope: 'estrofa', n: 6, lines: R8, rhymes: ['AABCCB', 'ABABCC', 'ABCABC'], type: 'cons'},
+    {name: 'Sexta rima', scope: 'estrofa', n: 6, lines: R11, rhymes: ['ABABCC'], type: 'cons'},
+    {name: 'Octava real', scope: 'estrofa', n: 8, lines: R11, rhymes: ['ABABABCC'], type: 'cons'},
+    {name: 'Octavilla', scope: 'estrofa', n: 8, lines: R8, rhymes: ['ABBCDEEC', '-AAB-CCB'], type: 'cons'},
+    {name: 'Décima espinela', scope: 'estrofa', n: 10, lines: R8, rhymes: ['ABBAACCDDC'], type: 'cons'}
+  ],
+  it: [
+    {name: 'Sonetto', scope: 'poema', n: 14, lines: R11, rhymes: SON_Q.flatMap(q => SON_T_ES.map(t => q + t)), type: 'cons'},
+    {name: 'Terza rima', scope: 'poema', min: 7, lines: R11, gen: tercetos, type: 'cons', st: 3},
+    {name: 'Terzina', scope: 'estrofa', n: 3, lines: R11, rhymes: ['ABA'], type: 'cons'},
+    {name: 'Quartina', scope: 'estrofa', n: 4, lines: R11, rhymes: ['ABAB', 'ABBA'], type: 'cons'},
+    {name: 'Ottava rima', scope: 'estrofa', n: 8, lines: R11, rhymes: ['ABABABCC'], type: 'cons'}
+  ],
+  fr: [
+    {name: 'Sonnet', scope: 'poema', n: 14, lines: [12, 12], rhymes: ['ABBAABBA', 'ABABABAB'].flatMap(q => SON_T_FR.concat(['CDCDCD', 'CDECDE']).map(t => q + t)), type: 'cons'},
+    {name: 'Sonnet en décasyllabes', scope: 'poema', n: 14, lines: [10, 10], rhymes: ['ABBAABBA', 'ABABABAB'].flatMap(q => SON_T_FR.map(t => q + t)), type: 'cons'},
+    {name: 'Rimes plates', scope: 'poema', min: 6, lines: null, gen: couplets, type: 'cons'},
+    {name: 'Quatrain (rimes embrassées)', scope: 'estrofa', n: 4, lines: null, rhymes: ['ABBA'], type: 'cons'},
+    {name: 'Quatrain (rimes croisées)', scope: 'estrofa', n: 4, lines: null, rhymes: ['ABAB'], type: 'cons'},
+    {name: 'Quintil', scope: 'estrofa', n: 5, lines: null, rhymes: ['ABABA', 'ABAAB', 'AABAB', 'ABBAB'], type: 'cons'},
+    {name: 'Sizain', scope: 'estrofa', n: 6, lines: null, rhymes: ['AABCCB', 'AABCBC', 'ABABCC'], type: 'cons'},
+    {name: 'Huitain', scope: 'estrofa', n: 8, lines: null, rhymes: ['ABABBCBC'], type: 'cons'},
+    {name: 'Dizain', scope: 'estrofa', n: 10, lines: null, rhymes: ['ABABBCCDCD'], type: 'cons'}
+  ],
+  en: [
+    {name: 'Shakespearean sonnet', scope: 'poema', n: 14, lines: [9, 11], rhymes: ['ABABCDCDEFEFGG'], type: 'cons'},
+    {name: 'Petrarchan sonnet', scope: 'poema', n: 14, lines: [9, 11], rhymes: ['ABBAABBA'].flatMap(q => ['CDECDE', 'CDCDCD', 'CDEDCE', 'CDDCEE'].map(t => q + t)), type: 'cons'},
+    {name: 'Spenserian sonnet', scope: 'poema', n: 14, lines: [9, 11], rhymes: ['ABABBCBCCDCDEE'], type: 'cons'},
+    {name: 'Heroic couplets', scope: 'poema', min: 6, lines: [9, 11], gen: couplets, type: 'cons'},
+    {name: 'Blank verse', scope: 'poema', min: 6, lines: [9, 11], gen: n => '-'.repeat(n), blank: true, type: 'cons'},
+    {name: 'Terza rima', scope: 'poema', min: 7, lines: [9, 11], gen: tercetos, type: 'cons', st: 3},
+    {name: 'Ballad stanza', scope: 'estrofa', n: 4, lines: [[7, 9], [5, 7], [7, 9], [5, 7]], rhymes: ['-A-A', 'ABAB'], type: 'cons'},
+    {name: 'Quatrain', scope: 'estrofa', n: 4, lines: null, rhymes: ['ABAB', 'ABBA', 'AABB'], type: 'cons'},
+    {name: 'Limerick', scope: 'estrofa', n: 5, lines: [[7, 10], [7, 10], [4, 7], [4, 7], [7, 10]], rhymes: ['AABBA'], type: 'cons'},
+    {name: 'Rhyme royal', scope: 'estrofa', n: 7, lines: [9, 11], rhymes: ['ABABBCC'], type: 'cons'},
+    {name: 'Ottava rima', scope: 'estrofa', n: 8, lines: [9, 11], rhymes: ['ABABABCC'], type: 'cons'}
+  ],
+  de: [
+    {name: 'Sonett', scope: 'poema', n: 14, lines: [9, 13], rhymes: SON_Q.flatMap(q => SON_T_ES.concat(['CCDEED']).map(t => q + t)), type: 'cons'},
+    {name: 'Blankvers', scope: 'poema', min: 6, lines: [10, 11], gen: n => '-'.repeat(n), blank: true, type: 'cons'},
+    {name: 'Terzinen', scope: 'poema', min: 7, lines: [9, 11], gen: tercetos, type: 'cons', st: 3},
+    {name: 'Paarreime', scope: 'poema', min: 6, lines: null, gen: couplets, type: 'cons'},
+    {name: 'Volksliedstrophe', scope: 'estrofa', n: 4, lines: [[5, 9], [5, 9], [5, 9], [5, 9]], rhymes: ['ABAB', '-A-A'], type: 'cons'},
+    {name: 'Vierzeiler', scope: 'estrofa', n: 4, lines: null, rhymes: ['ABBA', 'AABB'], type: 'cons'},
+    {name: 'Stanze', scope: 'estrofa', n: 8, lines: [10, 11], rhymes: ['ABABABCC'], type: 'cons'}
+  ]
+};
+function meterOk(spec, k, N) {
+  if (!spec) return true;
+  const s = Array.isArray(spec[0]) || (spec.length > 2) ? spec[k] : spec;
+  if (s === undefined || s === null) return true;
+  if (typeof s === 'number') return N === s;
+  return N >= s[0] && N <= s[1];
+}
+function meterDesc(spec, k) {
+  const s = Array.isArray(spec[0]) || (spec.length > 2) ? spec[k] : spec;
+  if (typeof s === 'number') return s;
+  return s[0] === s[1] ? s[0] : `${s[0]} a ${s[1]}`;
+}
+function scoreForm(F, vs, poem) {
+  const n = vs.length;
+  const pats = F.gen ? [F.gen(n)] : F.rhymes || ['-'.repeat(n)];
+  let best = null;
+  const rhymes = (a, b) => {
+    const A = poem.verses[a].keys, B = poem.verses[b].keys;
+    if (!A || !B) return false;
+    return F.type === 'ass' ? A.ass === B.ass : A.cons === B.cons;
+  };
+  pats.forEach(pat => {
+    let feat = 0, ok = 0, rf = 0, ro = 0; const dev = [];
+    vs.forEach((vi, k) => {
+      const V = poem.verses[vi];
+      if (F.lines !== null) { feat++; if (meterOk(F.lines, k, V.N)) ok++; else dev.push(`v. ${vi + 1}: ${V.N} sílabas, se esperaban ${meterDesc(F.lines, k)}`); }
+      const L = pat[k];
+      if (L && L !== '-') {
+        const k0 = pat.indexOf(L);
+        if (k0 < k) { feat++; rf++; if (rhymes(vi, vs[k0])) { ok++; ro++; } else dev.push(`v. ${vi + 1} no rima con v. ${vs[k0] + 1}`); }
+      } else if (F.blank && k > 0) {
+        feat++; const r = vs.slice(Math.max(0, k - 3), k).some(vj => rhymes(vi, vj)); if (!r) ok++; else dev.push(`v. ${vi + 1} rima`);
+      }
+    });
+    if (F.silva) {
+      const ms = vs.map(vi => poem.verses[vi].N), has7 = ms.includes(7), has11 = ms.includes(11);
+      feat = n; ok = ms.filter(m => m === 7 || m === 11).length;
+      vs.forEach(vi => { const N = poem.verses[vi].N; if (N !== 7 && N !== 11) dev.push(`v. ${vi + 1}: ${N} sílabas`); });
+      if (!(has7 && has11)) ok = Math.min(ok, Math.floor(n * 0.5));
+    }
+    if (!feat) return;
+    if (rf && ro / rf < 0.75) return;
+    const c = ok / feat;
+    if (!best || c > best.c || (c === best.c && feat > best.feat)) best = {c, ok, feat, dev, pat};
+  });
+  return best;
+}
+function detectForms(poem, lang) {
+  const cat = FORMS[lang] || [];
+  const all = poem.verses.map((V, i) => i);
+  const stanzas = []; let cur = [];
+  poem.verses.forEach((V, i) => { if (i && V.gapBefore) { stanzas.push(cur); cur = []; } cur.push(i); });
+  if (cur.length) stanzas.push(cur);
+  let poemForm = null;
+  cat.filter(F => F.scope === 'poema').forEach(F => {
+    if (F.n && all.length !== F.n) return;
+    if (F.min && all.length < F.min) return;
+    if (F.st && stanzas.length > 1 && !stanzas.slice(0, -1).every(s => s.length === F.st)) return;
+    if (F.gen && stanzas.length > 1 && !F.st && !F.silva && !/omanc/.test(F.name)) return;
+    const s = scoreForm(F, all, poem);
+    if (s && s.c >= (F.gen ? 0.85 : 0.75) && (!poemForm || s.c > poemForm.c + 1e-9)) poemForm = Object.assign({name: F.name}, s);
+  });
+  const st = stanzas.map(vs => {
+    let b = null;
+    cat.filter(F => F.scope === 'estrofa' && F.n === vs.length).forEach(F => {
+      const s = scoreForm(F, vs, poem);
+      if (s && s.c >= 0.75 && (!b || s.c > b.c + 1e-9 || (Math.abs(s.c - b.c) < 1e-9 && s.feat > b.feat))) b = Object.assign({name: F.name}, s);
+    });
+    return {vs, form: b};
+  });
+  return {poemForm, stanzas: st};
+}
+
+let typesVer = 0;
+function analyse(poem, lang) {
   const par = new Map();
   const find = k => { while (par.get(k) !== k) { par.set(k, par.get(par.get(k))); k = par.get(k); } return k; };
   const add = k => { if (!par.has(k)) par.set(k, k); };
@@ -1458,7 +1675,10 @@ function analyse(poem) {
   grams.sort((a, b) => b.score - a.score || b.n - a.n);
   grams = grams.slice(0, 12);
   grams.forEach((x, i) => { x.col = `hsl(${ALI_HUES[i % ALI_HUES.length]}, 72%, 66%)`; x.label = x.g.split('|').map(rd).join(''); });
-  return {node, nCols, share, dom, ali, aliRank, aliCol, timCount, grams, maxP, colName: c => alignEnd ? (c === maxP ? '0' : String(c - maxP)) : String(c)};
+  const forms = detectForms(poem, lang);
+  const vtypes = poem.verses.map(V => verseType(V, lang));
+  const tcount = {}; vtypes.forEach(t => { if (t && t.ab !== 'otro' && t.ab !== 'irreg.') tcount[t.name] = (tcount[t.name] || 0) + 1; });
+  return {forms, vtypes, tcount, node, nCols, share, dom, ali, aliRank, aliCol, timCount, grams, maxP, colName: c => alignEnd ? (c === maxP ? '0' : String(c - maxP)) : String(c)};
 }
 
 /* ---------- color de cada letra según la capa ---------- */
@@ -1535,7 +1755,7 @@ function render(id) {
   const show = id === 'A' || ($('cmp').checked && !!poem);
   sheet.hidden = !show || !poem;
   if (!poem || !show) return;
-  if (!st.an || st.anFor !== poem || st.anAl !== alignEnd) { st.an = analyse(poem); st.anFor = poem; st.anAl = alignEnd; }
+  if (!st.an || st.anFor !== poem || st.anAl !== alignEnd || st.anTV !== typesVer) { st.an = analyse(poem, st.opts.lang); st.anFor = poem; st.anAl = alignEnd; st.anTV = typesVer; }
   const an = st.an;
   if (layer === 'eco') buildEcoMap(st);
   header(id);
@@ -1548,7 +1768,7 @@ function render(id) {
   const cw = Math.max(24, Math.min(56, (width - LM - RM) / an.nCols));
   const x0 = LM, xEnd = LM + an.nCols * cw;
   const X = s => x0 + (s - 0.5) * cw;
-  const totalH = poem.verses.reduce((h, V, i) => h + ROWH + (i && V.gapBefore ? STANZA : 0), 0) + 12;
+  let totalH = poem.verses.reduce((h, V, i) => h + ROWH + (i && V.gapBefore ? STANZA : 0), 0) + 12;
 
   let hd = `<svg width="${width}" height="40" viewBox="0 0 ${width} 40" role="img" aria-label="Densidad de acentos por sílaba">`;
   for (let c = 1; c <= an.nCols; c++) {
@@ -1558,7 +1778,7 @@ function render(id) {
     hd += `<text x="${X(c)}" y="12" font-size="11" text-anchor="middle" fill="${d ? '#e8c46b' : '#6f6b64'}" font-weight="${d ? 500 : 400}">${an.colName(c)}</text>`;
     if (d) hd += `<text x="${X(c)}" y="22" font-size="9" text-anchor="middle" fill="#e8c46b">${Math.round(s * 100)}%</text>`;
   }
-  hd += `<text x="${xEnd + 10}" y="12" font-size="10" fill="#6f6b64">síl.</text><text x="${xEnd + 38}" y="12" font-size="10" fill="#6f6b64">rima</text></svg>`;
+  hd += `<text x="${xEnd + 10}" y="12" font-size="10" fill="#6f6b64">síl.</text><text x="${xEnd + 38}" y="12" font-size="10" fill="#6f6b64">rima</text><text x="${xEnd + 66}" y="12" font-size="10" fill="#6f6b64">tipo</text></svg>`;
   $('cols' + id).innerHTML = hd;
   $('cols' + id).classList.toggle('fade', harm);
 
@@ -1567,6 +1787,18 @@ function render(id) {
   const LN = {es: 'español', it: 'italiano', fr: 'francés', de: 'alemán', en: 'inglés'};
   $('tit' + id).innerHTML = `<b>${poem.title ? esc(poem.title.charAt(0) + poem.title.slice(1).toLowerCase()) : 'Poema ' + id}</b><span>${id} · ${LN[st.opts.lang]}${st.status ? ' · ' + st.status : ''} · ${poem.verses.length} versos · ${mets} · acentos dominantes en ${an.dom.map(an.colName).join(', ')}${alignEnd ? ' (desde la última tónica)' : ''}</span>`;
 
+  {
+    const f = an.forms, out = [];
+    if (f.poemForm) out.push(`<b>${esc(f.poemForm.name)}</b> · compatible ${f.poemForm.ok}/${f.poemForm.feat} rasgos${f.poemForm.dev.length ? ' · ' + f.poemForm.dev.slice(0, 3).map(esc).join(' · ') + (f.poemForm.dev.length > 3 ? ` · +${f.poemForm.dev.length - 3}` : '') : ''}`);
+    const sf = f.stanzas.filter(s => s.form);
+    if (sf.length) { const c = {}; sf.forEach(s => c[s.form.name] = (c[s.form.name] || 0) + 1); out.push('estrofas: ' + Object.entries(c).map(([k, v]) => `${esc(k)}${v > 1 ? ' ×' + v : ''}`).join(' · ')); }
+    const tc = Object.entries(an.tcount).sort((a, b) => b[1] - a[1]);
+    if (tc.length) out.push('versos: ' + tc.map(([k, v]) => `${esc(k.toLowerCase())} ${v}`).join(' · '));
+    $('frm' + id).innerHTML = out.map(s => `<div>${s}</div>`).join('');
+  }
+  const labAt = new Map();
+  an.forms.stanzas.forEach(s => { if (s.form) labAt.set(s.vs[0], `${s.form.name} · ${s.form.ok}/${s.form.feat}${s.form.dev.length ? ' · ' + s.form.dev.slice(0, 2).join(' · ') : ''}`); });
+  totalH += labAt.size * LAB;
   const fStaff = harm ? 0.14 : 0.75, fBand = harm ? 0.25 : 1;
   let svg = `<svg width="${width}" height="${totalH}" viewBox="0 0 ${width} ${totalH}" role="img" aria-label="Partitura del poema ${id}">`;
   for (let c = 1; c <= an.nCols; c++) {
@@ -1576,6 +1808,7 @@ function render(id) {
   let y = 6;
   poem.verses.forEach((V, vi) => {
     if (vi && V.gapBefore) y += STANZA;
+    if (labAt.has(vi)) { y += LAB; svg += `<text x="${x0}" y="${y + 2}" font-size="10.5" fill="#e8c46b" opacity=".85">${esc(labAt.get(vi))}</text>`; }
     const SX = s => X(s + V.sh), xS = x0 + V.sh * cw;
     const top = y + 16, lane = v => top + (LANE[v] !== undefined ? LANE[v] : LANE[v === 'ɛ' ? 'e' : v === 'ɔ' ? 'o' : v]) * GAP, vEnd = x0 + (V.N + V.sh) * cw;
     svg += `<g class="vr"><rect class="hl" x="2" y="${y}" width="${width - 4}" height="${ROWH - 4}" fill="rgba(236,231,221,.035)" rx="3"/>`;
@@ -1668,6 +1901,8 @@ function render(id) {
       svg += en.cons ? `<rect x="${bx}" y="${by}" width="${wdt}" height="18" rx="2" fill="${c}"/><text x="${bx + wdt / 2}" y="${by + 13}" font-size="11" font-weight="500" text-anchor="middle" fill="#121214">${en.letter}</text>`
                      : `<rect x="${bx + 0.5}" y="${by + 0.5}" width="${wdt - 1}" height="17" rx="2" fill="none" stroke="${c}"/><text x="${bx + wdt / 2}" y="${by + 13}" font-size="11" font-weight="500" text-anchor="middle" fill="${c}">${en.letter}</text>`;
     } else svg += `<text x="${xEnd + 43}" y="${top + STAFF / 2 + 4}" font-size="12" text-anchor="middle" fill="#6f6b64">–</text>`;
+    const vt = an.vtypes[vi];
+    if (vt) svg += `<text x="${xEnd + 66}" y="${top + STAFF / 2 + 4}" font-size="11" fill="${vt.ab === 'otro' || vt.ab === 'irreg.' ? '#6f6b64' : '#aaa59b'}">${esc(vt.ab)}</text>`;
     svg += `</g>`;
     y += ROWH;
   });
@@ -1714,7 +1949,8 @@ function caption() {
     return;
   }
   const st = P[hover.id], V = st.poem.verses[hover.vi];
-  who.textContent = `${hover.id} · verso ${V.vi + 1} · ${V.N} sílabas métricas · final ${V.type}`;
+  const vt = st.an && st.an.vtypes ? st.an.vtypes[hover.vi] : null;
+  who.textContent = `${hover.id} · verso ${V.vi + 1} · ${V.N} sílabas métricas · final ${V.type}${vt ? ' · ' + vt.name + (vt.acc.length ? ' (' + vt.acc.sort((a, b) => a - b).join('-') + ')' : '') : ''}`;
   line.innerHTML = V.ms.map((M, k) => `<span class="${M.lvl ? 'l' + M.lvl : 's'}${k === hover.k ? ' on' : ''}">${esc(M.text)}</span>`).join('<i>·</i>');
   const bits = [];
   const enjTxt = () => V.enj ? `encabalgado${V.enjSet ? '' : ' (probable)'} · clic para quitar` : 'sin encabalgamiento · clic para marcar';
@@ -1821,6 +2057,10 @@ window.addEventListener('keydown', e => {
   const i = '1234'.indexOf(e.key); if (i >= 0) setLayer(LAYERS[i][0]);
 });
 $('alignEnd').addEventListener('change', e => { alignEnd = e.target.checked; hover = null; renderAll(); caption(); });
+parseTypes(TYPES_DEFAULT);
+$('types').value = TYPES_DEFAULT;
+$('types').addEventListener('input', () => { clearTimeout(deb.types); deb.types = setTimeout(() => { parseTypes($('types').value); typesVer++; renderAll(); caption(); }, 400); });
+$('typesReset').addEventListener('click', () => { $('types').value = TYPES_DEFAULT; parseTypes(TYPES_DEFAULT); typesVer++; renderAll(); caption(); });
 function pinState() { document.body.classList.toggle('pinned', !$('panel').hidden && window.innerWidth > 760); }
 $('close').addEventListener('click', () => { $('panel').hidden = true; $('open').hidden = false; pinState(); renderAll(); });
 $('open').addEventListener('click', () => { $('panel').hidden = false; $('open').hidden = true; pinState(); renderAll(); });
