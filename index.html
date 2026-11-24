@@ -1,0 +1,1840 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d0d0f">
+<meta name="description" content="Partitura métrica: cada verso como un pentagrama vocálico, con métrica, aliteración, timbre y ecos, en español, italiano, francés, alemán e inglés.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+html{color-scheme:dark}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0;font:14px system-ui,-apple-system,"Segoe UI",sans-serif}
+img{max-width:100%}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<title>Partitura métrica</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a reading desk. Panel on the left; to its right, one or two scores, each verse a five-line vocalic staff over its own text. */
+:root{
+  color-scheme: dark;
+  --ground:#0d0d0f;
+  --sheet:#121215;
+  --ink:#ece7dd;
+  --ink-2:#aaa59b;
+  --ink-3:#6f6b64;
+  --rule:rgba(236,231,221,.13);
+  --panel:rgba(18,18,21,.96);
+  --accent:#e8c46b;
+  --f-verse:"EB Garamond", "Garamond", "Iowan Old Style", Georgia, serif;
+  --f-data:"IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --panel-w:320px;
+}
+body{background:var(--ground);color:var(--ink);font-family:var(--f-verse)}
+#panel{
+  position:fixed;z-index:5;
+  left:calc(12px + env(safe-area-inset-left,0px));
+  top:calc(12px + env(safe-area-inset-top,0px));
+  bottom:calc(12px + env(safe-area-inset-bottom,0px));
+  width:var(--panel-w);max-width:calc(100vw - 24px);
+  background:var(--panel);border:1px solid var(--rule);border-radius:4px;
+  display:flex;flex-direction:column;overflow:hidden;
+}
+#panel[hidden]{display:none!important}
+.p-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:14px 16px 10px;border-bottom:1px solid var(--rule)}
+.p-head h1{margin:0;font-weight:500;font-size:24px;letter-spacing:.01em;text-wrap:balance}
+.p-body{overflow:auto;padding:12px 16px 16px;display:flex;flex-direction:column;gap:14px;min-height:0}
+.p-body>*{flex-shrink:0}
+.tabs{display:flex;gap:6px}
+.tab{flex:1;background:none;border:1px solid var(--rule);color:var(--ink-2);font:500 12px var(--f-data);letter-spacing:.08em;text-transform:uppercase;padding:6px 8px;border-radius:3px;cursor:pointer}
+.tab[aria-selected="true"]{color:var(--ground);background:var(--ink);border-color:var(--ink)}
+textarea{width:100%;box-sizing:border-box;height:200px;resize:vertical;background:#09090a;color:var(--ink);border:1px solid var(--rule);border-radius:3px;padding:8px 10px;font:15px/1.35 var(--f-verse)}
+textarea:focus-visible,.tab:focus-visible,button:focus-visible,input:focus-visible{outline:1px solid var(--accent);outline-offset:1px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;font:13px/1.35 var(--f-data);color:var(--ink-2)}
+.row input{accent-color:var(--accent)}
+.sel{background:#09090a;color:var(--ink);border:1px solid var(--rule);border-radius:3px;font:12px var(--f-data);padding:4px 6px}
+.btn{background:none;border:1px solid var(--rule);color:var(--ink);font:12px var(--f-data);padding:6px 10px;border-radius:3px;cursor:pointer;align-self:flex-start}
+.btn:hover{border-color:var(--ink-3)}
+h2{margin:0;font:500 11px var(--f-data);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
+.legend{display:flex;flex-direction:column;gap:8px;font:15px/1.3 var(--f-verse);color:var(--ink-2)}
+.legend>div{display:grid;grid-template-columns:48px 1fr;gap:10px;align-items:center}
+.legend svg{width:48px;height:30px;overflow:visible}
+.hint{font:12px/1.5 var(--f-data);color:var(--ink-3)}
+#open{
+  position:fixed;z-index:6;
+  left:calc(12px + env(safe-area-inset-left,0px));
+  top:calc(12px + env(safe-area-inset-top,0px));
+  background:var(--panel);border:1px solid var(--rule);color:var(--ink);border-radius:3px;
+  font:12px var(--f-data);padding:7px 10px;cursor:pointer
+}
+#open[hidden]{display:none!important}
+#close{background:none;border:none;color:var(--ink-3);font:18px var(--f-data);cursor:pointer;padding:0 2px}
+
+main{
+  padding-left:max(16px, env(safe-area-inset-left,0px));
+  padding-right:max(16px, env(safe-area-inset-right,0px));
+  padding-block:16px 130px;
+}
+body.pinned main{padding-left:calc(var(--panel-w) + 36px)}
+.sheets{display:grid;grid-template-columns:repeat(var(--cols,1), minmax(0,1fr));gap:20px;align-items:start}
+.sheet{background:var(--sheet);border:1px solid var(--rule);border-radius:4px;min-width:0}
+.sheet[hidden]{display:none!important}
+.sh-head{position:sticky;top:env(safe-area-inset-top,0px);z-index:2;background:var(--sheet);border-bottom:1px solid var(--rule);border-radius:4px 4px 0 0;padding:10px 0 0}
+.sh-title{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:0 14px 6px;font:12px/1.4 var(--f-data);color:var(--ink-2)}
+.sh-title b{color:var(--ink);font-weight:500;font-size:13px}
+.sh-title span{text-align:right}
+.sh-cols{display:block}
+.layers{display:flex;gap:4px;flex-wrap:wrap;padding:0 14px 8px}
+.ly{background:none;border:1px solid var(--rule);color:var(--ink-2);font:500 11px var(--f-data);letter-spacing:.06em;text-transform:uppercase;padding:5px 9px;border-radius:3px;cursor:pointer}
+.ly[aria-pressed="true"]{background:var(--ink);color:var(--ground);border-color:var(--ink)}
+.ly:focus-visible,.ck:focus-visible{outline:1px solid var(--accent);outline-offset:1px}
+.chips{display:flex;gap:5px;flex-wrap:wrap;align-items:center;padding:0 14px 8px;font:12px var(--f-data);color:var(--ink-3)}
+.chips:empty{display:none}
+.ck{display:inline-flex;align-items:center;gap:6px;background:none;border:1px solid var(--rule);color:var(--ink);font:12px var(--f-data);padding:3px 8px 3px 6px;border-radius:12px;cursor:pointer}
+.ck i{display:inline-block;width:9px;height:9px;border-radius:50%}
+.ck b{font-weight:500;color:var(--ink-2)}
+.ck[aria-pressed="false"]{opacity:.4}
+.ck.solo{border-color:var(--ink)}
+.chips .lab{margin-right:2px}
+.sh-cols.fade{opacity:.25}
+
+.sh-body{display:block}
+svg text{font-family:var(--f-data)}
+svg .ul{font-family:var(--f-verse);font-size:15px;fill:var(--ink)}
+svg .ul.s{fill:var(--ink-2)}
+svg .ul.l3{font-weight:700}
+svg .ul.l2{font-weight:500}
+svg g.vr:hover .hl{opacity:1}
+svg .hl{opacity:0}
+svg .nt{cursor:pointer}
+svg .nt.on circle.hd{stroke:var(--accent);stroke-width:2}
+
+#cap{
+  position:fixed;z-index:4;right:0;bottom:0;left:0;
+  padding-block:10px calc(12px + env(safe-area-inset-bottom,0px));
+  padding-left:max(16px, env(safe-area-inset-left,0px));
+  padding-right:max(16px, env(safe-area-inset-right,0px));
+  background:linear-gradient(to top, rgba(13,13,15,.97) 65%, rgba(13,13,15,0));
+  pointer-events:none;
+}
+body.pinned #cap{left:calc(var(--panel-w) + 24px)}
+#cap .who{font:11px var(--f-data);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);min-height:1.4em}
+#cap .line{font-size:21px;line-height:1.35;min-height:1.4em;overflow-wrap:anywhere}
+#cap .line span.s{color:var(--ink-3)}
+#cap .line span.l1{color:var(--ink-2)}
+#cap .line span.l2{color:var(--ink);font-weight:500}
+#cap .line span.l3{color:var(--ink);font-weight:700;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+#cap .line span.on{color:var(--accent)}
+#cap .line i{font-style:normal;color:var(--ink-3);padding:0 1px}
+#cap .det{font:13px/1.45 var(--f-data);color:var(--ink-2);min-height:1.45em}
+#cap .det em{font-style:normal;color:var(--ink)}
+@media (max-width:760px){
+  :root{--panel-w:calc(100vw - 24px)}
+  body.pinned main{padding-left:max(16px, env(safe-area-inset-left,0px))}
+  body.pinned #cap{left:0}
+  #cap .line{font-size:17px}
+}
+</style>
+
+<button id="open" hidden>Panel</button>
+<aside id="panel" aria-label="Panel">
+  <div class="p-head"><h1>Partitura métrica</h1><button id="close" aria-label="Cerrar panel">×</button></div>
+  <div class="p-body">
+    <div class="tabs" role="tablist">
+      <button class="tab" id="tabA" role="tab" aria-selected="true">Poema A</button>
+      <button class="tab" id="tabB" role="tab" aria-selected="false">Poema B</button>
+    </div>
+    <textarea id="txtA" aria-label="Poema A" spellcheck="false">EL TRONCO MUERTO
+
+Su tumbada grandeza arropa el blando
+Caer de la hojarasca; al flanco oblongo,
+Tenebrosa humedad va fomentando
+Llagas de liquen y carnazas de hongo.
+
+Una agreste quietud de nuevo mundo
+Se afianza en su rugosa corpulencia;
+Y con ser el silencio tan profundo,
+Da la impresión de una reciente ausencia.
+
+De algún rudo muñón sangra el tanino.
+Acre aroma de monte en torno brota.
+Y allá muy alto, boga en un divino
+Golfo de azul la inmensidad remota.</textarea>
+    <textarea id="txtB" aria-label="Poema B" spellcheck="false" hidden>AS KINGFISHERS CATCH FIRE
+
+As kingfishers catch fire, dragonflies draw flame;
+As tumbled over rim in roundy wells
+Stones ring; like each tucked string tells, each hung bell's
+Bow swung finds tongue to fling out broad its name;
+Each mortal thing does one thing and the same:
+Deals out that being indoors each one dwells;
+Selves — goes itself; myself it speaks and spells,
+Crying What I do is me: for that I came.
+
+I say more: the just man justices;
+Keeps grace: that keeps all his goings graces;
+Acts in God's eye what in God's eye he is —
+Christ — for Christ plays in ten thousand places,
+Lovely in limbs, and lovely in eyes not his
+To the Father through the features of men's faces.</textarea>
+    <label class="row"><span>Lengua de este poema</span><select id="lang" class="sel"><option value="es">Español</option><option value="it">Italiano</option><option value="fr">Francés</option><option value="de">Alemán</option><option value="en">Inglés</option></select></label>
+    <label class="row"><span>e muda: lectura moderna</span><input type="checkbox" id="modern"></label>
+    <label class="row"><span>Alinear por la última tónica</span><input type="checkbox" id="alignEnd"></label>
+    <label class="row"><span>Comparar A y B</span><input type="checkbox" id="cmp" checked></label>
+    <label class="row"><span>h aspirada (Siglo de Oro) en este poema</span><input type="checkbox" id="asp"></label>
+    <button class="btn" id="resetOv">Quitar correcciones</button>
+    <h2>Cómo se lee</h2>
+    <div class="legend">
+      <div><svg viewBox="0 0 48 30"><g stroke="#6f6b64" stroke-width=".7"><path d="M0 3H48M0 9H48M0 15H48M0 21H48M0 27H48"/></g><text x="0" y="5" font-size="5.5" fill="#aaa59b">a</text><text x="0" y="29" font-size="5.5" fill="#aaa59b">u</text></svg><span>Una línea por vocal. En español, cinco: a arriba, después e, i, o, y u abajo. En italiano, siete: a, ɛ, e, i, ɔ, o, u; las abiertas en tono más claro. En francés, once: a, ɛ, e, œ, ø, ə, i, y, ɔ, o, u; la nasal lleva ~ sobre la nota. En alemán, las mismas once; la vocal larga lleva una raya encima y el diptongo un arco debajo. En inglés, nueve: a, æ, ɛ, e, ə, i, ɔ, o, u.</span></div>
+      <div><svg viewBox="0 0 48 30"><path d="M6 21 L18 9 L30 15 L42 3" fill="none" stroke="#aaa59b" stroke-width="1"/><circle cx="6" cy="21" r="3" fill="none" stroke="hsl(205,70%,66%)" stroke-width="1.3"/><circle cx="18" cy="9" r="3" fill="hsl(10,70%,66%)"/><circle cx="30" cy="15" r="4.5" fill="hsl(322,70%,66%)"/><circle cx="42" cy="3" r="6" fill="hsl(44,70%,66%)"/></svg><span>Cada sílaba es una nota sobre su vocal. Hueca: átona. Llena chica: acento débil. Llena: acento léxico. Grande: acento de grupo. La línea une la melodía.</span></div>
+      <div><svg viewBox="0 0 48 30"><text x="18" y="9" font-size="11" fill="#ece7dd">&gt;</text><circle cx="22" cy="20" r="6" fill="hsl(44,70%,66%)"/></svg><span>Signo de acento: el último antes de una pausa o del final.</span></div>
+      <div><svg viewBox="0 0 48 30"><rect x="16" y="0" width="16" height="30" fill="#e8c46b" opacity=".16"/><text x="24" y="20" font-size="9" text-anchor="middle" fill="#e8c46b">6</text></svg><span>Columna teñida: cuántos versos llevan acento léxico en esa sílaba. Resaltada con porcentaje: más de la mitad.</span></div>
+      <div><svg viewBox="0 0 48 30"><path d="M14 2V28" stroke="#aaa59b"/><path d="M30 2V28M33 2V28" stroke="#aaa59b"/></svg><span>Barra simple: coma. Barra doble: punto.</span></div>
+      <div><svg viewBox="0 0 48 30"><path d="M4 12 Q24 30 44 12" fill="none" stroke="#aaa59b" stroke-dasharray="3 2.5"/></svg><span>Ligadura: encabalgamiento. A trazos si es probable, llena si lo confirmaste.</span></div>
+      <div><svg viewBox="0 0 48 30"><circle cx="24" cy="15" r="3.4" fill="none" stroke="#aaa59b" stroke-dasharray="1.6 1.6"/></svg><span>Nota fantasma: la sílaba que se cuenta tras final agudo.</span></div>
+      <div><svg viewBox="0 0 48 30"><circle cx="16" cy="15" r="4.5" fill="hsl(322,70%,66%)"/><circle cx="16" cy="15" r="7.5" fill="none" stroke="hsl(322,70%,66%)" stroke-width="1.3"/><rect x="30" y="7" width="15" height="15" rx="2" fill="hsl(322,70%,66%)"/><text x="37.5" y="18.5" font-size="10" text-anchor="middle" fill="#121214">A</text></svg><span>Rima: letra del esquema al margen, en el color de su vocal. Llena: consonante. Contorno: asonante. Anillo con letra en una nota interior: rima interna.</span></div>
+    </div>
+    <p class="hint">Capas, arriba de cada partitura: Métrica, Aliteración, Timbre y melodía, y Ecos (teclas 1 a 4). En las capas armónicas, un clic en un botón de la cabecera lo aísla. Pasá el cursor por una nota para leer su sílaba. Clic en una sinalefa: la separa. Clic en una dialefa: la une. Clic en la última nota: encabalgamiento sí o no.</p>
+  </div>
+</aside>
+<main>
+  <div class="sheets" id="sheets">
+    <section class="sheet" id="sheetA" aria-label="Partitura del poema A"><div class="sh-head"><div class="sh-title" id="titA"></div><div class="layers" id="layA"></div><div class="chips" id="chpA"></div><div class="sh-cols" id="colsA"></div></div><div class="sh-body" id="bodyA"></div></section>
+    <section class="sheet" id="sheetB" aria-label="Partitura del poema B"><div class="sh-head"><div class="sh-title" id="titB"></div><div class="layers" id="layB"></div><div class="chips" id="chpB"></div><div class="sh-cols" id="colsB"></div></div><div class="sh-body" id="bodyB"></div></section>
+  </div>
+</main>
+<div id="cap" aria-live="polite"><div class="who" id="capWho"></div><div class="line" id="capLine"></div><div class="det" id="capDet"></div></div>
+
+<script>
+const ENGINE = (() => {
+'use strict';
+const VSET = 'aeiouáéíóúüï';
+const BASE = {'á':'a','é':'e','í':'i','ó':'o','ú':'u','ü':'u','ï':'i'};
+const CL0 = new Set('el la lo los las le les me te se nos os mi mis tu tus su sus de del a al ante bajo cabe con contra desde en entre hacia hasta para por sin so sobre tras que si y e ni o u mas como cuando donde do cual cuales quien quienes cuyo cuya cuyos cuyas cuan'.split(' '));
+const CL1 = new Set('he has ha hemos habéis han había habías habíamos habían hube hubo hubieron haya hayas hayan habrá habría un una unos unas algún ningún pero aunque mientras pues porque tan muy cada'.split(' '));
+// h procedente de f latina, aspirada en el Siglo de Oro (lista aproximada)
+const ASP = /^(hac|háce|hág|hag|hic|hiz|haz|hech|hall|halc|habl|herm|herid|herir|hier[eo]n?$|huy|hu[ií]|hij|hil|hoj|horn|humos?$|hume[aá]|hambr|hart|had|herv|holg|hond|hurt|hormig|hembr|heno|hig|hoc|hoz|harin|hinch|har[áéí])/;
+
+const CL0_IT = new Set('il lo la i gli le l un uno una di a da in con su per tra fra e ed o od ma se che ch mi ti si ci vi ne li del dello della dei degli delle al allo alla ai agli alle dal dallo dalla dai dagli dalle nel nello nella nei negli nelle sul sullo sulla sui sugli sulle col coi pel de co'.split(' '));
+const CL1_IT = new Set('non ho hai ha abbiamo avete hanno come quando dove mentre perché poiché sì però tanto tant ogni qual quale'.split(' '));
+const SIN_IT = new Set('io mio mia miei mie tuo tua tuoi tue suo sua suoi sue dio'.split(' '));
+const VSET_IT = 'aeiouàèéìòóùíúïü';
+const isV = c => !!c && VSET.includes(c);
+const front = c => c !== '' && 'eiéí'.includes(c);
+
+function units(w) {
+  const u = []; let i = 0; const L = w.length;
+  while (i < L) {
+    const c = w[i], n1 = w[i+1] || '', n2 = w[i+2] || '', prev = w[i-1] || '';
+    const C = (ph, len) => { u.push({k:'C', ph, i0:i, i1:i+len}); i += len; };
+    const Vw = b => { u.push({k:'V', b, acc:false, strong:false, aw:false, di:false, i0:i, i1:i+1}); i++; };
+    if (isV(c)) {
+      u.push({k:'V', b:BASE[c]||c, acc:'áéíóú'.includes(c), strong:'aeoáéó'.includes(c), aw:'íú'.includes(c), di:c==='ï', i0:i, i1:i+1});
+      i++; continue;
+    }
+    switch (c) {
+      case 'c': if (n1==='h') C('tʃ',2); else if (front(n1)) C('s',1); else C('k',1); break;
+      case 'l': if (n1==='l') C('ʃ',2); else C('l',1); break;
+      case 'r': if (n1==='r') C('r',2); else if (i===0 || 'lns'.includes(prev)) C('r',1); else C('ɾ',1); break;
+      case 'q': C('k', n1==='u' ? 2 : 1); break;
+      case 'g': if (n1==='u' && front(n2)) C('g',2); else if (front(n1)) C('x',1); else C('g',1); break;
+      case 'y': if (L===1) Vw('i'); else if (i===L-1 && isV(prev)) { u.push({k:'V', b:'i', acc:false, strong:false, aw:false, di:false, y:true, i0:i, i1:i+1}); i++; } else if (isV(n1)) C('ʃ',1); else Vw('i'); break;
+      case 'h': C('',1); break;
+      case 'x': C('ks',1); break;
+      case 'z': C('s',1); break;
+      case 'v': C('b',1); break;
+      case 'j': C('x',1); break;
+      case 'ñ': C('ɲ',1); break;
+      case 'w': Vw('u'); break;
+      default: C(c,1);
+    }
+  }
+  return u;
+}
+
+function unitsIT(w) {
+  const u = []; let i = 0, hPend = -1; const L = w.length;
+  const iv = c => !!c && VSET_IT.includes(c);
+  const fr = c => c !== '' && 'eiéèìí'.includes(c);
+  while (i < L) {
+    const c = w[i], n1 = w[i+1] || '', n2 = w[i+2] || '';
+    const C = (ph, len) => { u.push({k:'C', ph, i0:i, i1:i+len}); i += len; };
+    const candI = () => { u.push({k:'V', b:'i', acc:false, strong:false, aw:false, di:false, cand:true, i0:i, i1:i+1}); i++; };
+    if (iv(c)) {
+      const b = {'à':'a','è':'e','é':'e','ì':'i','ò':'o','ó':'o','ù':'u','í':'i','ú':'u','ï':'i','ü':'u'}[c] || c;
+      const q = c === 'è' ? 'ɛ' : (c === 'ò' ? 'ɔ' : null);
+      u.push({k:'V', b, q, acc:'àèéìòóùíú'.includes(c), strong:'aeoàèéòó'.includes(c), aw:'ìùíú'.includes(c), di:c==='ï', i0:i, i1:i+1});
+      i++; continue;
+    }
+    switch (c) {
+      case 'h': if (u.length) u[u.length-1].i1 = i + 1; else hPend = i; i++; break;
+      case 'c':
+        if (n1 === 'h') C('k', 2);
+        else if (n1 === 'i' && iv(n2)) { C('tʃ', 1); candI(); }
+        else if (fr(n1)) C('tʃ', 1);
+        else if (n1 === 'q') C('k', 1);
+        else C('k', 1);
+        break;
+      case 'g':
+        if (n1 === 'h') C('g', 2);
+        else if (n1 === 'l' && n2 === 'i') { if (iv(w[i+3])) { C('ʎ', 2); candI(); } else C('ʎ', 2); }
+        else if (n1 === 'n') C('ɲ', 2);
+        else if (n1 === 'i' && iv(n2)) { C('dʒ', 1); candI(); }
+        else if (fr(n1)) C('dʒ', 1);
+        else C('g', 1);
+        break;
+      case 's':
+        if (n1 === 'c' && n2 === 'i' && iv(w[i+3])) { C('ʃ', 2); candI(); }
+        else if (n1 === 'c' && fr(n2)) C('ʃ', 2);
+        else C('s', 1);
+        break;
+      case 'q': C('k', 1); if (n1 === 'u') { u.push({k:'V', b:'u', acc:false, strong:false, aw:false, di:false, glide:true, i0:i, i1:i+1}); i++; } break;
+      case 'z': C('ts', 1); break;
+      case 'r': if (n1 === 'r') { C('r', 1); C('r', 1); } else C('ɾ', 1); break;
+      case 'j': case 'y': u.push({k:'V', b:'i', acc:false, strong:false, aw:false, di:false, i0:i, i1:i+1}); i++; break;
+      case 'x': C('ks', 1); break;
+      case 'k': C('k', 1); break;
+      case 'w': u.push({k:'V', b:'u', acc:false, strong:false, aw:false, di:false, i0:i, i1:i+1}); i++; break;
+      default: C(c, 1);
+    }
+  }
+  if (hPend >= 0 && u.length) u[0].i0 = hPend;
+  return u;
+}
+// alinea las vocales de la transcripción de eSpeak con las vocales escritas
+function applyHint(u, hint, sin) {
+  const vs = u.filter(x => x.k === 'V');
+  let ok = false;
+  if (hint && hint.length) {
+    let j = 0; const match = new Map();
+    ok = true;
+    for (const h of hint) {
+      while (j < vs.length && vs[j].b !== h.b) j++;
+      if (j >= vs.length) { ok = false; break; }
+      match.set(vs[j], h); j++;
+    }
+    if (ok) {
+      vs.forEach(x => {
+        const h = match.get(x);
+        if (x.cand) { if (h && h.st) { x.cand = false; } }
+        if (h && h.st) {
+          if (!vs.some(y => y.acc)) { x.acc = true; if (!x.strong) x.aw = !sin; }
+          if (h.q && !x.q) x.q = h.q;
+        }
+      });
+    }
+  }
+  vs.forEach(x => { if (x.cand) { x.k = 'C'; x.ph = ''; } });
+  const live = u.filter(x => x.k === 'V');
+  const lastV = live[live.length - 1], prevV = live[live.length - 2];
+  if (lastV && prevV && lastV.aw && !prevV.strong && u.indexOf(lastV) === u.length - 1 && u.indexOf(prevV) === u.length - 2) lastV.aw = false;
+  if (sin) vs.forEach(x => { if (x.k === 'V' && !x.strong) x.aw = false; });
+  return ok;
+}
+function syllabify(w, lang = 'es', hint = null, sin = false) {
+  const u = lang === 'it' ? unitsIT(w) : units(w);
+  if (lang === 'it') applyHint(u, hint, sin);
+  const groups = []; let g = null;
+  u.forEach((x, idx) => {
+    if (x.k !== 'V') { g = null; return; }
+    if (g) {
+      const a = u[g[g.length-1]];
+      const hiatus = (a.strong && x.strong) || a.aw || x.aw || a.di || x.di;
+      if (!hiatus) { g.push(idx); return; }
+    }
+    g = [idx]; groups.push(g);
+  });
+  if (!groups.length) return {u, syls:[]};
+  const ins = (a, b) => a.k==='C' && b.k==='C' && a.ph.length===1 && 'pbfkgtd'.includes(a.ph) && (b.ph==='l' || b.ph==='ɾ') && !(a.ph==='d' && b.ph==='l');
+  const starts = [0];
+  for (let n = 0; n < groups.length-1; n++) {
+    const a = groups[n][groups[n].length-1], b = groups[n+1][0];
+    if (lang === 'it') {
+      const snd = []; for (let q = a + 1; q < b; q++) if (u[q].ph !== '') snd.push(q);
+      const k = snd.length; let s;
+      if (k <= 1) s = 0;
+      else if (k === 2) s = ins(u[snd[0]], u[snd[1]]) ? 0 : 1;
+      else s = ins(u[snd[k-2]], u[snd[k-1]]) ? k-2 : k-1;
+      starts.push(k ? snd[s] : a + 1);
+      continue;
+    }
+    const k = b - a - 1; let s;
+    if (k <= 1) s = 0;
+    else if (k === 2) s = ins(u[a+1], u[a+2]) ? 0 : 1;
+    else s = ins(u[b-2], u[b-1]) ? k-2 : k-1;
+    starts.push(a + 1 + s);
+  }
+  const syls = [];
+  for (let n = 0; n < groups.length; n++) {
+    const s0 = starts[n], s1 = n+1 < groups.length ? starts[n+1] : u.length;
+    const nuc = groups[n].map(q => u[q]);
+    let peak = nuc.find(x => x.strong || x.acc); if (!peak) peak = nuc[nuc.length-1];
+    const before = u.slice(s0, groups[n][0]);
+    const after = u.slice(groups[n][groups[n].length-1] + 1, s1);
+    const startsV = !before.some(x => x.ph !== '');
+    syls.push({
+      i0: u[s0].i0, i1: u[s1-1].i1, peakIdx: u.indexOf(peak), v: peak.b,
+      startsV, hasH: before.length > 0 && before[0].ph === '',
+      endsV: !after.some(x => x.ph !== ''),
+      semi: startsV && nuc.length > 1 && !nuc[0].strong && !nuc[0].acc && nuc[0] !== peak,
+      acc: u.slice(s0, s1).some(x => x.acc),
+      q: peak.q || peak.b,
+      yG: nuc[nuc.length-1].y === true, nucA: groups[n][0], nucB: groups[n][groups[n].length-1], u0: s0, u1: s1
+    });
+  }
+  return {u, syls};
+}
+
+function stressIdx(low, syls, lang) {
+  const n = syls.length; if (!n) return -1;
+  for (let k = 0; k < n; k++) if (syls[k].acc) return k;
+  if (n === 1) return 0;
+  const last = low[low.length-1];
+  if (last === 'y') return n-1;
+  if (lang === 'it') return 'aeiou'.includes(last) ? n-2 : n-1;
+  if ('aeiouns'.includes(last)) return n-2;
+  return n-1;
+}
+const wordLevel = (low, lang) => lang === 'it' ? (CL0_IT.has(low) ? 0 : (CL1_IT.has(low) ? 1 : 2)) : (CL0.has(low) ? 0 : (CL1.has(low) ? 1 : 2));
+
+function rhymeKeys(W) {
+  if (W.rk) return W.rk;
+  const S = W.syls[W.si], u = W.u;
+  let cons = '';
+  for (let q = S.peakIdx; q < u.length; q++) { const x = u[q]; cons += x.k==='V' ? x.b : x.ph; }
+  const fin = W.si < W.syls.length-1 ? W.syls[W.syls.length-1].v : null;
+  return {cons, ass: S.v + (fin ? '-' + fin : ''), v: S.v, fin};
+}
+
+const WRE = /[A-Za-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u00FF'\u2019\u00B7]+/g;
+const pclass = s => /[.;:!?…¡¿]/.test(s) ? 2 : (/[,—–]|\s-|-\s/.test(s) ? 1 : 0);
+
+function blocked(W, opts) {
+  const S = W.syls[0];
+  if (opts.lang === 'it') return false;
+  return S.semi || (opts.asp && S.hasH && ASP.test(W.low));
+}
+
+function buildVerse(raw, vi, opts, ov) {
+  const words = []; let m, last = 0;
+  WRE.lastIndex = 0;
+  while ((m = WRE.exec(raw))) {
+    if (words.length) { const pc = pclass(raw.slice(last, m.index)); const P = words[words.length-1]; if (pc > P.pa) P.pa = pc; }
+    const disp = m[0].replace(/['’·]/g, ''), low = disp.toLowerCase();
+    words.push({disp, low, pa: 0, isY: opts.lang !== 'it' && low === 'y', ms: []});
+    last = m.index + m[0].length;
+  }
+  if (!words.length) return null;
+  { const pc = pclass(raw.slice(last)); const P = words[words.length-1]; if (pc > P.pa) P.pa = pc; }
+  const lang = opts.lang || 'es';
+  words.forEach((W, wi) => {
+    const hint = opts.hints ? opts.hints.get(W.low) : null;
+    const sin = lang === 'it' && SIN_IT.has(W.low) && wi < words.length - 1;
+    const {u, syls} = syllabify(W.low, lang, hint, sin);
+    W.u = u; W.syls = syls; W.si = stressIdx(W.low, syls, lang); W.lvl = wordLevel(W.low, lang);
+  });
+
+  const ms = [], junc = [];
+  let prevW = -1, yOn = null;
+  for (let wi = 0; wi < words.length; wi++) {
+    const W = words[wi];
+    if (!W.syls.length) { if (ms.length) ms[ms.length-1].text += W.disp; continue; }
+    const N = words[wi+1];
+    if (W.isY && N && N.syls.length && N.syls[0].startsV && !blocked(N, opts)) {
+      yOn = W.disp; W.yOn = true; prevW = -1; continue;
+    }
+    W.syls.forEach((S, si) => {
+      let txt = W.disp.slice(S.i0, S.i1);
+      const part = {wi, si, str: si === W.si, lvl: si === W.si ? W.lvl : 0, v: S.v, q: S.q};
+      let hadY = false;
+      if (si === 0 && yOn) { txt = yOn + ' ' + txt; yOn = null; hadY = true; }
+      if (si === 0 && !hadY && prevW >= 0 && ms.length) {
+        const PW = words[prevW], A = PW.syls[PW.syls.length-1];
+        if (A.yG && S.startsV && !blocked(W, opts)) part.yLink = true;
+        else if (A.endsV && S.startsV) {
+          const jid = vi + ':' + wi;
+          const tri = lang === 'it' && ms[ms.length-1].parts.length >= 2;
+          const blk = blocked(W, opts) || tri;
+          const def = blk ? 'dia' : 'sin';
+          const val = ov.j.get(jid) || def;
+          junc.push({jid, def, val, why: S.semi ? 'semi' : (blk ? 'asp' : null)});
+          if (val === 'sin') {
+            const M = ms[ms.length-1];
+            M.parts.push(part); M.text += '‿' + txt; M.j.push(jid);
+            M.jinfo.push({jid, def, why: S.semi ? 'semi' : (blk ? 'asp' : null)});
+            for (let q = prevW; q < wi; q++) if (words[q].pa) M.pause = Math.max(M.pause, words[q].pa);
+            W.ms[si] = ms.length-1;
+            return;
+          }
+          part.dj = {jid, def, why: S.semi ? 'semi' : (blk ? 'asp' : null)};
+        }
+      }
+      ms.push({parts:[part], text:txt, j:[], jinfo:[], dj: part.dj || null, pause: 0, yOnset: hadY, yLink: !!part.yLink});
+      W.ms[si] = ms.length-1;
+    });
+    prevW = wi;
+  }
+  if (!ms.length) return null;
+
+  ms.forEach(M => {
+    let best = -1; M.v = M.parts[0].v; M.q = M.parts[0].q;
+    M.parts.forEach(p => { if (p.str && p.lvl > best) { best = p.lvl; M.v = p.v; M.q = p.q; } });
+    if (best < 1 && lang === 'it') M.q = M.v;
+    if (best < 0) { const s = M.parts.find(p => 'aeo'.includes(p.v)); if (s) { M.v = s.v; M.q = s.q; } }
+    M.lvl = Math.max(0, best);
+  });
+  // acento de grupo: el último acento antes de cada pausa interna
+  let bound = -1;
+  for (let wi = 0; wi < words.length-1; wi++) {
+    if (!words[wi].pa) continue;
+    for (let k = wi; k > bound; k--) {
+      const W = words[k];
+      if (W.lvl >= 1 && W.si >= 0 && W.ms[W.si] !== undefined) { ms[W.ms[W.si]].lvl = 3; break; }
+    }
+    bound = wi;
+  }
+  let p = -1;
+  for (let k = ms.length-1; k >= 0; k--) if (ms[k].lvl >= 1) { p = k; break; }
+  if (p < 0) p = ms.length-1;
+  ms[p].lvl = 3;
+  const n = ms.length, P = p + 1, Nmet = P + 1, post = n - 1 - p;
+  ms.forEach((M, k) => {
+    if (k <= p) M.slot = k + 1;
+    else if (post === 1) M.slot = P + 1;
+    else { const j = k - p - 1; M.slot = P + 1 + (j - (post-1)/2) * 0.34; }
+  });
+  // pausa entre cuentas consecutivas
+  for (let k = 0; k < n-1; k++) {
+    const a = ms[k].parts[ms[k].parts.length-1].wi, b = ms[k+1].parts[0].wi;
+    let pa = 0; for (let q = a; q < b; q++) pa = Math.max(pa, words[q].pa);
+    ms[k].pauseAfter = pa;
+  }
+  ms[n-1].pauseAfter = words[words.length-1].pa;
+
+  let rw = null;
+  for (let k = words.length-1; k >= 0; k--) {
+    const W = words[k];
+    if (W.si >= 0 && W.ms[W.si] === p) { rw = k; break; }
+  }
+  const keys = rw !== null ? rhymeKeys(words[rw]) : null;
+  const enjAuto = words[words.length-1].pa === 0;
+  const enjSet = ov.enj.has(vi);
+  return {
+    vi, raw, words, ms, junc, p, P, n, N: Nmet,
+    type: post === 0 ? 'aguda' : (post === 1 ? 'llana' : (post === 2 ? 'esdrújula' : 'sobresdrújula')),
+    rw, keys, enj: enjSet ? ov.enj.get(vi) : enjAuto, enjAuto, enjSet
+  };
+}
+
+/* ---------- FRANCÉS: eSpeak para los sonidos, la ortografía para la e muda ---------- */
+const FR_CL = new Set('le la les l un une des de du d au aux à en y ne n je j tu il elle on nous vous ils elles me m te t se s lui leur leurs mon ma mes ton ta tes son sa ses notre votre nos vos ce c cet cette ces qui que qu dont où et ou mais ni car or donc si comme quand lorsque sur sous dans par pour avec sans chez vers entre'.split(' '));
+const FR_ER = new Set('amer mer cher fer fier hier hiver enfer ver cuiller éther cancer jupiter lucifer belvéder hier'.split(' '));
+const FR_HASP = /^(haut|héro|hach|hain|haï|hât|hasard|hont|hors|huit|hurl|halt|hamea|hanch|harp|hériss|hibou|hall|hamac|hard|harn|hauss|havr|hennir|hérisson|hernie|hêtre|heurt|hibou|hideu|hiérarch|hochet|homard|hong|honte|hoquet|houl|housse|hublot|huer|hulul|humer|hutte)/;
+const FR_V = 'aɑeɛiɔouyøœə';
+const FR_LANE = {a:'a', 'ɑ':'a', 'ɛ':'ɛ', e:'e', 'œ':'œ', 'ø':'ø', 'ə':'ə', i:'i', y:'y', 'ɔ':'ɔ', o:'o', u:'u'};
+const frLane = q => FR_LANE[q[0]] || 'ə';
+const FR_LETTERS = 'aàâäeéèêëiîïoôöuùûüyÿœæ';
+const isFV = c => !!c && FR_LETTERS.includes(c);
+function frSegs(ipa) {
+  const out = [];
+  const s = [...(ipa || '').replace(/[ˈˌː‍\-]/g, '').replace(/ɡ/g, 'g')];
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (ch === '̃') { if (out.length) out[out.length - 1].s += ch; continue; }
+    if (FR_V.includes(ch)) out.push({t: 'V', s: ch});
+    else if ('jwɥ'.includes(ch)) out.push({t: 'G', s: ch});
+    else if (ch.trim()) out.push({t: 'C', s: ch});
+  }
+  // y o u seguidas de vocal: semivocales (sinéresis por defecto)
+  for (let i = 0; i < out.length - 1; i++) {
+    if (out[i].t === 'V' && out[i+1].t === 'V' && out[i].s === 'y') out[i] = {t: 'G', s: 'ɥ'};
+    else if (out[i].t === 'V' && out[i+1].t === 'V' && out[i].s === 'u') out[i] = {t: 'G', s: 'w'};
+  }
+  return out;
+}
+// grupos vocálicos de la ortografía, con la u muda de qu/gu fuera
+function frGroups(w) {
+  const g = []; let cur = null;
+  for (let i = 0; i < w.length; i++) {
+    const c = w[i], p = w[i-1] || '', n = w[i+1] || '';
+    let vow = isFV(c);
+    if (c === 'u' && (p === 'q' || (p === 'g' && 'eéèêiîy'.includes(n) && n !== ''))) vow = false;
+    if (c === 'y' && cur === null && isFV(n)) vow = false;
+    if (vow) { if (cur) cur.i1 = i + 1; else { cur = {i0: i, i1: i + 1}; g.push(cur); } }
+    else cur = null;
+  }
+  g.forEach(x => x.txt = w.slice(x.i0, x.i1));
+  return g;
+}
+const FR_OBS = 'pbtdkgfv', FR_LIQ = 'lʁ';
+function frOnsetLen(cs) {
+  // cs: segmentos consonánticos/semivocales entre dos núcleos; devuelve cuántos van al ataque
+  const n = cs.length; if (!n) return 0;
+  let k = 0, i = n - 1;
+  if (cs[i].t === 'G') { k++; i--; }
+  if (i >= 0 && cs[i].t === 'C') {
+    if (FR_LIQ.includes(cs[i].s) && i - 1 >= 0 && cs[i-1].t === 'C' && FR_OBS.includes(cs[i-1].s)) k += 2;
+    else k += 1;
+  }
+  return Math.min(k, n);
+}
+const FR_CRUDE = [['eau','o'],['au','o'],['ou','u'],['oi','a'],['ai','ɛ'],['ei','ɛ'],['eu','ø'],['œu','ø'],['é','e'],['è','ɛ'],['ê','ɛ'],['a','a'],['â','a'],['e','ə'],['i','i'],['î','i'],['o','o'],['ô','o'],['u','y'],['û','y'],['y','i']];
+
+function frWord(W, vi, wi, opts, ov) {
+  const core = W.core, low = core.toLowerCase();
+  const hint = opts.hints ? opts.hints.get(low) : null;
+  let segs = frSegs(hint);
+  if (FR_ER.has(low) && segs.length && segs[segs.length-1].s === 'e') { segs[segs.length-1] = {t: 'V', s: 'ɛ'}; segs.push({t: 'C', s: 'ʁ'}); }
+  const groups = frGroups(low);
+  const L = low.length;
+  // e muda final
+  let fin = null;
+  const lastG = groups[groups.length - 1];
+  const prevG = groups[groups.length - 2];
+  if (lastG && lastG.txt === 'e' && prevG && prevG.i1 < lastG.i0) {
+    const tail = low.slice(lastG.i1);
+    if (tail === '') fin = 'e';
+    else if (tail === 's') fin = 'es';
+    else if (tail === 'nt' && !(segs.length && /ɑ̃$/.test(segs.filter(x => x.t === 'V').slice(-1)[0]?.s || ''))) fin = 'ent';
+  }
+  const hasHint = segs.some(x => x.t === 'V');
+  if (!hasHint) {
+    // sin eSpeak: una sílaba por grupo, vocal aproximada
+    segs = [];
+    groups.forEach((g, gi) => {
+      if (fin && gi === groups.length - 1) return;
+      const m = FR_CRUDE.find(([o]) => g.txt.startsWith(o));
+      segs.push({t: 'V', s: m ? m[1] : 'ə'});
+    });
+  }
+  let ipaFinSchwa = segs.length && segs[segs.length-1].t === 'V' && segs[segs.length-1].s === 'ə';
+  if (ipaFinSchwa && !fin && /e$/.test(low)) fin = 'e';
+  if (ipaFinSchwa) segs[segs.length-1].fin = true;
+  const coreGroups = fin ? groups.slice(0, -1) : groups.slice();
+  let Vn = segs.filter(x => x.t === 'V' && !x.fin).length;
+  // schwas internas que eSpeak no pronuncia
+  const vIdx = []; segs.forEach((x, i) => { if (x.t === 'V' && !x.fin) vIdx.push(i); });
+  const plan = []; let align = true;
+  if (hasHint && coreGroups.length !== Vn) {
+    if (coreGroups.length > Vn) {
+      let iv = 0;
+      coreGroups.forEach((g, gi) => {
+        const remG = coreGroups.length - gi, remV = Vn - iv;
+        const nxt = coreGroups[gi + 1];
+        const between = nxt ? low.slice(g.i1, nxt.i0) : '';
+        const cand = g.txt === 'e' && nxt && between.length >= 1 && between.length <= 2 && !/^(.)\1$/.test(between);
+        if (cand && remG > remV) plan.push({ins: true, g, before: iv, cons: low.slice(gi ? coreGroups[gi-1].i1 : 0, g.i0).replace(/[hu]/g, '').length});
+        else { plan.push({g, v: iv}); iv++; }
+      });
+      if (iv !== Vn) align = false;
+    } else align = false;
+  } else coreGroups.forEach((g, gi) => plan.push({g, v: gi}));
+  // insertar las schwas en la secuencia fonética
+  plan.filter(p => p.ins).reverse().forEach(p => {
+    const vb = vIdx[p.before], va = p.before > 0 ? vIdx[p.before - 1] : -1;
+    if (vb === undefined) return;
+    const cs = vb - va - 1;
+    const k = Math.max(1, Math.min(cs, p.cons || 1));
+    segs.splice(va + 1 + k, 0, {t: 'V', s: 'ə', ins: true});
+  });
+  if (fin && !ipaFinSchwa) segs.push({t: 'V', s: 'ə', fin: true});
+  segs.forEach(x => { if (x.fin) x.noElide = fin === 'es' || fin === 'ent'; });
+  // diéresis: semivocal + vocal; la decisión puede cambiarse por clic
+  segs.forEach((x, i) => {
+    if (x.t !== 'G' || !segs[i+1] || segs[i+1].t !== 'V') return;
+    x.gid = `${vi}:${wi}:g${i}`;
+    if (ov.g && ov.g.get(x.gid) === true) { x.t = 'V'; x.s = {j: 'i', w: 'u', 'ɥ': 'y'}[x.s]; x.dier = true; }
+  });
+  // silabeo de la secuencia fonética
+  const nuc = []; segs.forEach((x, i) => { if (x.t === 'V') nuc.push(i); });
+  const syls = [];
+  if (!nuc.length) return {syls: [], segs};
+  let start = 0;
+  nuc.forEach((ni, k) => {
+    const nextN = nuc[k + 1];
+    let end;
+    if (nextN === undefined) end = segs.length;
+    else { const cs = segs.slice(ni + 1, nextN); end = nextN - frOnsetLen(cs); }
+    syls.push({a: start, n: ni, b: end});
+    start = end;
+  });
+  // ortografía repartida entre las sílabas
+  const ortho = [];
+  {
+    // grupos alineados con los núcleos (las schwas insertadas son grupos 'e'; la diéresis parte un grupo)
+    const gl = [];
+    let pi = 0;
+    const planG = plan.map(p => p.g);
+    syls.forEach((sy, k) => {
+      const seg = segs[sy.n];
+      if (seg.fin && fin) { gl.push(lastG); return; }
+      if (seg.fin) { gl.push(lastG || null); return; }
+      if (seg.dier) { gl.push({split: true}); return; }
+      gl.push(planG[pi++] || null);
+    });
+    // resolver grupos partidos por diéresis: la primera letra (o "ou") va a la semivocal
+    for (let k = 0; k < gl.length; k++) {
+      if (gl[k] && gl[k].split) {
+        const g = gl[k + 1];
+        if (g && g.txt.length > 1) {
+          const cut = g.txt.startsWith('ou') ? 2 : 1;
+          gl[k] = {i0: g.i0, i1: g.i0 + cut, txt: g.txt.slice(0, cut)};
+          gl[k + 1] = {i0: g.i0 + cut, i1: g.i1, txt: g.txt.slice(cut)};
+        } else gl[k] = null;
+      }
+    }
+    const ok = align && gl.every(g => g) && gl.length === syls.length;
+    if (ok) {
+      let pos = 0;
+      for (let k = 0; k < syls.length; k++) {
+        const g = gl[k], nx = gl[k + 1];
+        let endC;
+        if (!nx) endC = L;
+        else {
+          const cons = low.slice(g.i1, nx.i0);
+          let toNext = cons.length ? 1 : 0;
+          if (/^(ch|ph|th|gn|qu|gu)$/.test(cons.slice(-2))) toNext = 2;
+          else if (cons.length >= 2 && 'bcdfgkptv'.includes(cons[cons.length - 2]) && 'lr'.includes(cons[cons.length - 1])) toNext = 2;
+          endC = nx.i0 - Math.min(toNext, cons.length);
+        }
+        ortho.push({c0: pos, v0: g.i0, v1: g.i1, c1: endC});
+        pos = endC;
+      }
+    } else {
+      const n = syls.length;
+      for (let k = 0; k < n; k++) { const a = Math.round(k * L / n), b = Math.round((k + 1) * L / n); ortho.push({c0: a, v0: a, v1: b, c1: b}); }
+    }
+  }
+  return {syls, segs, ortho, fin};
+}
+
+function buildVerseFR(raw, vi, opts, ov) {
+  // palabras; los clíticos apostrofados (d’, l’, qu’) se pegan a la palabra siguiente
+  const toks = []; let m, last = 0;
+  const re = /[A-Za-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u00FF\u0153\u0152'\u2019]+/g;
+  while ((m = re.exec(raw))) {
+    if (toks.length) { const pc = pclass(raw.slice(last, m.index)); if (pc > toks[toks.length-1].pa) toks[toks.length-1].pa = pc; }
+    toks.push({txt: m[0], pa: 0}); last = m.index + m[0].length;
+  }
+  if (!toks.length) return null;
+  { const pc = pclass(raw.slice(last)); if (pc > toks[toks.length-1].pa) toks[toks.length-1].pa = pc; }
+  const words = [];
+  toks.forEach(t => {
+    const parts = t.txt.split(/(?<=['’])/);
+    const core = parts.pop().replace(/['’]/g, '');
+    const pre = parts.join('');
+    if (!core) return;
+    words.push({disp: pre + core, pre, core, low: core.toLowerCase(), pa: t.pa, ms: []});
+  });
+  const PREPH = {d: 'd', l: 'l', m: 'm', n: 'n', s: 's', t: 't', j: 'ʒ', c: 's', qu: 'k', jusqu: 'k', lorsqu: 'k', puisqu: 'k', quoiqu: 'k'};
+  words.forEach((W, wi) => {
+    const r = frWord(W, vi, wi, opts, ov);
+    const P = W.pre.length;
+    W.u = []; W.syls = [];
+    const preKey = W.pre.toLowerCase().replace(/['’]/g, '');
+    r.syls.forEach((sy, k) => {
+      const o = r.ortho[k];
+      const u0 = W.u.length;
+      if (k === 0 && P) {
+        W.u.push({k: 'C', ph: PREPH[preKey] || '', i0: 0, i1: P - 1});
+        W.u.push({k: 'C', ph: '', i0: P - 1, i1: P});
+      }
+      const on = r.segs.slice(sy.a, sy.n), co = r.segs.slice(sy.n + 1, sy.b), V = r.segs[sy.n];
+      const c0 = k === 0 && P ? P : o.c0 + P, v0 = o.v0 + P, v1 = o.v1 + P, c1 = o.c1 + P;
+      const put = (list, a, b) => {
+        if (!list.length) { if (b > a) W.u.push({k: 'C', ph: '', i0: a, i1: b}); return; }
+        if (list.length === 1 || b - a < list.length) {
+          list.forEach((s, i) => W.u.push({k: 'C', ph: s.s, i0: i ? b : a, i1: i ? b : b, g: s.t === 'G'}));
+          W.u[W.u.length - list.length].i1 = b;
+        } else {
+          const step = (b - a) / list.length;
+          list.forEach((s, i) => W.u.push({k: 'C', ph: s.s, i0: Math.round(a + i * step), i1: Math.round(a + (i + 1) * step), g: s.t === 'G'}));
+        }
+      };
+      put(on, c0, v0);
+      const nucA = W.u.length;
+      W.u.push({k: 'V', b: V.s, q: V.s, i0: v0, i1: v1});
+      put(co, v1, c1);
+      W.syls.push({u0, u1: W.u.length, nucA, nucB: nucA, v: frLane(V.s), q: V.s, fin: !!V.fin, ins: !!V.ins, noElide: !!V.noElide,
+        startsV: k === 0 && !on.length && !P, gl: on.find(s => s.gid) ? on.find(s => s.gid).gid : null, dier: V.dier ? V.gid : null, i0: k === 0 ? 0 : c0, i1: c1});
+    });
+    if (W.syls.length && W.low.startsWith('h') && FR_HASP.test(W.low)) W.syls[0].startsV = false;
+    const ns = W.syls.map((s, i) => s.fin ? -1 : i).filter(i => i >= 0);
+    W.si = ns.length ? ns[ns.length - 1] : -1;
+    W.lvl = FR_CL.has(W.low) ? 0 : 2;
+    W.sec = W.lvl === 2 && ns.length >= 2 ? ns[0] : -1;
+    W.fin = r.fin;
+    if (W.si >= 0) {
+      const S = W.syls[W.si];
+      let a = S.nucA; while (a > S.u0 && W.u[a - 1].g) a--;
+      let cons = ''; for (let q = a; q < W.u.length; q++) { const x = W.u[q]; if (x.k === 'V' && W.syls.find(s => s.nucA === q && s.fin)) break; cons += x.k === 'V' ? x.b : x.ph; }
+      W.rk = {cons, ass: S.v, v: S.v, fin: null};
+    }
+  });
+  // sílabas métricas
+  const ms = [], junc = [];
+  const mod = !!opts.modern;
+  let prevW = -1;
+  for (let wi = 0; wi < words.length; wi++) {
+    const W = words[wi];
+    if (!W.syls.length) continue;
+    W.syls.forEach((S, si) => {
+      const txt = W.disp.slice(S.i0, S.i1);
+      const part = {wi, si, str: si === W.si, lvl: si === W.si ? W.lvl : (si === W.sec ? 1 : 0), v: S.v, q: S.q};
+      const eid = `${vi}:${wi}:e${si}`;
+      const isLastWord = wi === words.length - 1;
+      // ¿esta e muda cuenta?
+      if (S.fin || S.ins) {
+        const N = words[wi + 1];
+        const nextV = N && N.syls.length && N.syls[0].startsV;
+        if (S.fin && !isLastWord && nextV && !S.noElide) {
+          // elisión ante vocal: se funde con la sílaba siguiente (clic: dialefa)
+          part.elide = eid; part.txt = txt;
+          W.ms[si] = -2;
+          W._pend = part;
+          return;
+        }
+        let def = !(S.fin && isLastWord) && !(mod && (S.ins || S.fin));
+        const val = ov.e && ov.e.has(eid) ? ov.e.get(eid) : def;
+        if (!val && ms.length) {
+          const M = ms[ms.length - 1];
+          M.text += txt; M.parts.push(Object.assign(part, {glue: true, lvl: 0, str: false})); M.ej = M.ej || []; M.ej.push({eid, why: S.fin && isLastWord ? 'final' : (mod ? 'moderna' : 'muda'), def});
+          W.ms[si] = ms.length - 1;
+          return;
+        }
+        ms.push({parts: [part], text: txt, j: [], jinfo: [], dj: null, pause: 0, es: {eid, def}});
+        W.ms[si] = ms.length - 1;
+        return;
+      }
+      // sílaba normal; si la palabra anterior dejó una e elidible, se funde
+      const PW = prevW >= 0 ? words[prevW] : null;
+      if (si === 0 && PW && PW._pend) {
+        const ep = PW._pend; PW._pend = null;
+        const jid = ep.elide;
+        const val = ov.j.get(jid) || 'sin';
+        junc.push({jid, def: 'sin', val, why: 'elision'});
+        if (val === 'sin') {
+          const M = {parts: [ep, part], text: ep.txt + '‿' + txt, j: [jid], jinfo: [{jid, def: 'sin', why: 'elision'}], dj: null, pause: PW.pa || 0};
+          ms.push(M); W.ms[si] = ms.length - 1; PW.ms[ep.si] = ms.length - 1;
+          if (S.gl) M.gl = S.gl; if (S.dier) M.dg = S.dier;
+          return;
+        }
+        ms.push({parts: [ep], text: ep.txt, j: [], jinfo: [], dj: null, pause: 0, es: null});
+        PW.ms[ep.si] = ms.length - 1;
+        part.dj = {jid, def: 'sin', why: 'elision'};
+      }
+      const M = {parts: [part], text: txt, j: [], jinfo: [], dj: part.dj || null, pause: 0};
+      if (S.gl) M.gl = S.gl; if (S.dier) M.dg = S.dier;
+      ms.push(M); W.ms[si] = ms.length - 1;
+    });
+    prevW = wi;
+  }
+  words.forEach(W => { if (W._pend) { const ep = W._pend; ms.push({parts: [ep], text: ep.txt, j: [], jinfo: [], dj: null, pause: 0}); W._pend = null; } });
+  if (!ms.length) return null;
+  ms.forEach(M => {
+    let best = -1; M.v = M.parts[0].v; M.q = M.parts[0].q;
+    M.parts.forEach(p => { if (p.lvl > best) { best = p.lvl; M.v = p.v; M.q = p.q; } });
+    M.lvl = Math.max(0, best);
+  });
+  let bound = -1;
+  for (let wi = 0; wi < words.length - 1; wi++) {
+    if (!words[wi].pa) continue;
+    for (let k = wi; k > bound; k--) { const W = words[k]; if (W.lvl >= 1 && W.si >= 0 && W.ms[W.si] >= 0) { ms[W.ms[W.si]].lvl = 3; break; } }
+    bound = wi;
+  }
+  let p = -1;
+  for (let k = ms.length - 1; k >= 0; k--) if (ms[k].lvl >= 2) { p = k; break; }
+  if (p < 0) p = ms.length - 1;
+  ms[p].lvl = 3;
+  const n = ms.length;
+  ms.forEach((M, k) => { M.slot = k + 1; });
+  for (let k = 0; k < n - 1; k++) {
+    const a = ms[k].parts[ms[k].parts.length - 1].wi, b = ms[k + 1].parts[0].wi;
+    let pa = 0; for (let q = a; q < b; q++) pa = Math.max(pa, words[q].pa);
+    ms[k].pauseAfter = pa;
+  }
+  ms[n - 1].pauseAfter = words[words.length - 1].pa;
+  let rw = null;
+  for (let k = words.length - 1; k >= 0; k--) { const W = words[k]; if (W.si >= 0 && W.ms[W.si] === p) { rw = k; break; } }
+  const keys = rw !== null ? words[rw].rk : null;
+  const enjAuto = words[words.length - 1].pa === 0, enjSet = ov.enj.has(vi);
+  const lastW = words[words.length - 1];
+  return {vi, raw, words, ms, junc, p, P: p + 1, n, N: n, type: lastW.fin ? 'femenina' : 'masculina', rw, keys,
+    enj: enjSet ? ov.enj.get(vi) : enjAuto, enjAuto, enjSet};
+}
+
+/* ---------- ALEMÁN: eSpeak para sonidos y acento; se cuentan todas las sílabas ---------- */
+const DE_CL0 = new Set('der die das den dem des ein eine einen einem einer eines und oder aber denn doch in im ins an am ans auf aus bei beim mit nach von vom zu zum zur für um durch gegen ohne bis als wie wenn ob dass daß so'.split(' '));
+const DE_CL1 = new Set('ich du er sie es wir ihr mich dich sich mir dir ihm ihn uns euch mein dein sein ist bin bist sind war hat hab habe haben hast wird werden kann mag muss soll will'.split(' '));
+const DE_V = 'aɑeɛiɪoɔuʊyʏøœəɐɜ';
+const DE_LANE = {a:'a', 'ɑ':'a', 'ɛ':'ɛ', e:'e', 'œ':'œ', 'ø':'ø', 'ə':'ə', 'ɐ':'ə', 'ɜ':'ə', i:'i', 'ɪ':'i', y:'y', 'ʏ':'y', 'ɔ':'ɔ', o:'o', u:'u', 'ʊ':'u'};
+const deLane = q => DE_LANE[q[0]] || 'ə';
+const DE_LETTERS = 'aeiouyäöü';
+function deSegs(ipa) {
+  const out = []; let st = 0, join = false;
+  for (const ch of (ipa || '').replace(/ɡ/g, 'g')) {
+    if (ch === 'ˈ') { st = 2; continue; }
+    if (ch === 'ˌ') { st = 1; continue; }
+    if (ch === '‍') { join = true; continue; }
+    if (ch === 'ː') { if (out.length) out[out.length - 1].s += 'ː'; continue; }
+    if (ch === '-' || !ch.trim()) continue;
+    if (DE_V.includes(ch)) {
+      const prev = out[out.length - 1];
+      if (join && prev && prev.t === 'V') { prev.s += ch; prev.diph = true; join = false; continue; }
+      if (prev && prev.t === 'V' && ('ɐɜ'.includes(ch)) && !prev.diph && prev.s.length <= 2 && 'aeiouyøɛɔ'.includes(prev.s[0]) && prev.s.includes('ː')) { prev.s += ch; continue; }
+      out.push({t: 'V', s: ch, st}); st = 0;
+    } else out.push({t: 'C', s: ch});
+    join = false;
+  }
+  return out;
+}
+function deOnsetLen(cs) {
+  const n = cs.length; if (!n) return 0;
+  const OB = 'pbtdkgfvʃs', LQ = 'lɾrʁ';
+  let k = 1;
+  if (n >= 2 && LQ.includes(cs[n-1].s) && OB.includes(cs[n-2].s)) { k = 2; if (n >= 3 && 'ʃs'.includes(cs[n-3].s) && 'pt'.includes(cs[n-2].s)) k = 3; }
+  else if (n >= 2 && 'ʃs'.includes(cs[n-2].s) && 'ptkv'.includes(cs[n-1].s)) k = 2;
+  else if (n >= 2 && cs[n-2].s === 'p' && cs[n-1].s === 'f') k = 1;
+  return Math.min(k, n);
+}
+function deGroups(w) {
+  const g = []; let cur = null;
+  for (let i = 0; i < w.length; i++) {
+    const c = w[i];
+    const vow = DE_LETTERS.includes(c) && !(c === 'u' && w[i-1] === 'q');
+    if (vow) { if (cur) cur.i1 = i + 1; else { cur = {i0: i, i1: i + 1}; g.push(cur); } } else cur = null;
+  }
+  // "ue/ie" ya forman un grupo; un grupo de vocales iguales separadas por h no se une
+  g.forEach(x => x.txt = w.slice(x.i0, x.i1));
+  return g;
+}
+function deWord(W, vi, wi, opts) {
+  const low = W.low;
+  const segs = deSegs(opts.hints ? opts.hints.get(low) : null);
+  let has = segs.some(x => x.t === 'V');
+  const groups = deGroups(low);
+  if (!has) groups.forEach(g => segs.push({t: 'V', s: ({a:'a', e:'ə', i:'ɪ', o:'ɔ', u:'ʊ', y:'y', 'ä':'ɛ', 'ö':'ø', 'ü':'y'})[g.txt[0]] || 'ə', st: 0}));
+  const nuc = []; segs.forEach((x, i) => { if (x.t === 'V') nuc.push(i); });
+  const syls = []; let start = 0;
+  nuc.forEach((ni, k) => {
+    const nx = nuc[k + 1];
+    const end = nx === undefined ? segs.length : nx - deOnsetLen(segs.slice(ni + 1, nx));
+    syls.push({a: start, n: ni, b: end}); start = end;
+  });
+  const L = low.length, ortho = [];
+  if (groups.length === syls.length) {
+    let pos = 0;
+    groups.forEach((g, k) => {
+      const nx = groups[k + 1];
+      let endC = L;
+      if (nx) {
+        const cons = low.slice(g.i1, nx.i0);
+        let toNext = cons.length ? 1 : 0;
+        if (/sch$/.test(cons)) toNext = 3;
+        else if (/(ch|ph|th|qu)$/.test(cons)) toNext = 2;
+        else if (/ck$/.test(cons)) toNext = 1;
+        else if (cons.length >= 2 && 'bdfgkpt'.includes(cons[cons.length - 2]) && 'lr'.includes(cons[cons.length - 1])) toNext = 2;
+        endC = nx.i0 - Math.min(toNext, cons.length);
+      }
+      ortho.push({c0: pos, v0: g.i0, v1: g.i1, c1: endC}); pos = endC;
+    });
+  } else {
+    const n = syls.length;
+    for (let k = 0; k < n; k++) { const a = Math.round(k * L / n), b = Math.round((k + 1) * L / n); ortho.push({c0: a, v0: a, v1: b, c1: b}); }
+  }
+  return {syls, segs, ortho};
+}
+function buildVerseDE(raw, vi, opts, ov) {
+  const words = []; let m, last = 0;
+  WRE.lastIndex = 0;
+  while ((m = WRE.exec(raw))) {
+    if (words.length) { const pc = pclass(raw.slice(last, m.index)); if (pc > words[words.length-1].pa) words[words.length-1].pa = pc; }
+    const disp = m[0].replace(/['’]/g, '');
+    words.push({disp, low: disp.toLowerCase(), pa: 0, ms: []}); last = m.index + m[0].length;
+  }
+  if (!words.length) return null;
+  { const pc = pclass(raw.slice(last)); if (pc > words[words.length-1].pa) words[words.length-1].pa = pc; }
+  const ms = [];
+  words.forEach((W, wi) => {
+    const r = deWord(W, vi, wi, opts);
+    W.u = []; W.syls = [];
+    const fl = DE_CL0.has(W.low) ? 0 : (DE_CL1.has(W.low) ? 1 : 2);
+    r.syls.forEach((sy, k) => {
+      const o = r.ortho[k], u0 = W.u.length;
+      const on = r.segs.slice(sy.a, sy.n), co = r.segs.slice(sy.n + 1, sy.b), V = r.segs[sy.n];
+      const put = (list, a, b) => {
+        if (!list.length) { if (b > a) W.u.push({k: 'C', ph: '', i0: a, i1: b}); return; }
+        if (b - a < list.length) { list.forEach((s, i) => W.u.push({k: 'C', ph: s.s, i0: i ? b : a, i1: b})); return; }
+        const step = (b - a) / list.length;
+        list.forEach((s, i) => W.u.push({k: 'C', ph: s.s, i0: Math.round(a + i * step), i1: Math.round(a + (i + 1) * step)}));
+      };
+      put(on, o.c0, o.v0);
+      const nucA = W.u.length;
+      W.u.push({k: 'V', b: V.s, q: V.s, i0: o.v0, i1: o.v1});
+      put(co, o.v1, o.c1);
+      W.syls.push({u0, u1: W.u.length, nucA, nucB: nucA, v: deLane(V.s), q: V.s, st: V.st || 0, i0: o.c0, i1: o.c1});
+    });
+    let si = W.syls.findIndex(s => s.st === 2); if (si < 0) si = 0;
+    W.si = W.syls.length ? si : -1; W.lvl = fl;
+    if (W.si >= 0) {
+      const S = W.syls[W.si];
+      let cons = ''; for (let q = S.nucA; q < W.u.length; q++) { const x = W.u[q]; cons += x.k === 'V' ? x.b : x.ph; }
+      const lastS = W.syls[W.syls.length - 1];
+      W.rk = {cons, ass: S.v + (W.si < W.syls.length - 1 ? '-' + lastS.v : ''), v: S.v, fin: null};
+    }
+    W.syls.forEach((S, k) => {
+      const lvl = k === W.si ? fl : (S.st === 1 && fl === 2 ? 1 : 0);
+      ms.push({parts: [{wi, si: k, str: k === W.si, lvl, v: S.v, q: S.q}], text: W.disp.slice(S.i0, S.i1), j: [], jinfo: [], dj: null, pause: 0});
+      W.ms[k] = ms.length - 1;
+    });
+  });
+  if (!ms.length) return null;
+  ms.forEach(M => { M.v = M.parts[0].v; M.q = M.parts[0].q; M.lvl = M.parts[0].lvl; });
+  let bound = -1;
+  for (let wi = 0; wi < words.length - 1; wi++) {
+    if (!words[wi].pa) continue;
+    for (let k = wi; k > bound; k--) { const W = words[k]; if (W.lvl >= 1 && W.si >= 0) { ms[W.ms[W.si]].lvl = 3; break; } }
+    bound = wi;
+  }
+  let p = -1;
+  for (let k = ms.length - 1; k >= 0; k--) if (ms[k].lvl >= 1 && ms[k].parts[0].str) { p = k; break; }
+  if (p < 0) p = ms.length - 1;
+  ms[p].lvl = 3;
+  const n = ms.length;
+  ms.forEach((M, k) => { M.slot = k + 1; });
+  for (let k = 0; k < n - 1; k++) {
+    const a = ms[k].parts[0].wi, b = ms[k + 1].parts[0].wi;
+    let pa = 0; for (let q = a; q < b; q++) pa = Math.max(pa, words[q].pa);
+    ms[k].pauseAfter = pa;
+  }
+  ms[n - 1].pauseAfter = words[words.length - 1].pa;
+  let rw = null;
+  for (let k = words.length - 1; k >= 0; k--) { const W = words[k]; if (W.si >= 0 && W.ms[W.si] === p) { rw = k; break; } }
+  const enjAuto = words[words.length - 1].pa === 0, enjSet = ov.enj.has(vi);
+  return {vi, raw, words, ms, junc: [], p, P: p + 1, n, N: n, type: p === n - 1 ? 'masculina' : 'femenina', rw, keys: rw !== null ? words[rw].rk : null,
+    enj: enjSet ? ov.enj.get(vi) : enjAuto, enjAuto, enjSet};
+}
+
+/* ---------- INGLÉS: eSpeak (británico) para sonidos y acento; se cuentan todas las sílabas ---------- */
+const EN_CL0 = new Set('a an the of to in on at by for from with as and or nor but if than so into onto upon'.split(' '));
+const EN_CL1 = new Set('i me my you your he him his she her it its we us our they them their is am are was were be been do does did have has had will would shall should can could may might must that what this these those'.split(' '));
+const EN_V = 'aæɑɒɐeɛəɜɚɝiɪoɔuʊʌy';
+const EN_LANE = {a:'a', 'ɑ':'a', 'ɐ':'a', 'æ':'æ', 'ɛ':'ɛ', e:'e', 'ə':'ə', 'ɜ':'ə', 'ɚ':'ə', 'ɝ':'ə', 'ʌ':'ə', i:'i', 'ɪ':'i', 'ɔ':'ɔ', 'ɒ':'ɔ', o:'o', u:'u', 'ʊ':'u', y:'i'};
+const enLane = q => /^əʊ/.test(q) ? 'o' : (EN_LANE[q[0]] || 'ə');
+const EN_LETTERS = 'aeiouy';
+function enSegs(ipa) {
+  const out = []; let st = 0, join = false;
+  for (const ch of (ipa || '').replace(/ɡ/g, 'g')) {
+    if (ch === 'ˈ') { st = 2; continue; }
+    if (ch === 'ˌ') { st = 1; continue; }
+    if (ch === '\u200d') { join = true; continue; }
+    if (ch === 'ː') { if (out.length) out[out.length - 1].s += 'ː'; continue; }
+    if (ch === '-' || !ch.trim()) continue;
+    const prev = out[out.length - 1];
+    if (join && prev) { if (prev.t === 'V' && EN_V.includes(ch)) prev.diph = true; prev.s += ch; join = false; continue; }
+    if (EN_V.includes(ch)) { out.push({t: 'V', s: ch, st}); st = 0; }
+    else out.push({t: 'C', s: ch});
+    join = false;
+  }
+  return out;
+}
+function enOnsetLen(cs) {
+  const n = cs.length; if (!n) return 0;
+  const OB = 'pbtdkgfvθʃs', LQ = 'lɹrwj';
+  let k = 1;
+  if (n >= 2 && LQ.includes(cs[n-1].s) && OB.includes(cs[n-2].s[0])) { k = 2; if (n >= 3 && cs[n-3].s === 's' && 'ptk'.includes(cs[n-2].s)) k = 3; }
+  else if (n >= 2 && cs[n-2].s === 's' && 'ptkmnfl'.includes(cs[n-1].s)) k = 2;
+  return Math.min(k, n);
+}
+function enGroups(w) {
+  const g = []; let cur = null;
+  for (let i = 0; i < w.length; i++) {
+    const c = w[i];
+    let vow = EN_LETTERS.includes(c) && !(c === 'u' && w[i-1] === 'q');
+    if (c === 'y' && (i === 0 || !cur) && EN_LETTERS.includes(w[i+1] || '') ) vow = false;
+    if (vow) { if (cur) cur.i1 = i + 1; else { cur = {i0: i, i1: i + 1}; g.push(cur); } } else cur = null;
+  }
+  g.forEach(x => x.txt = w.slice(x.i0, x.i1));
+  return g;
+}
+// ajusta los grupos escritos al número de núcleos: quita e mudas, parte grupos largos
+function enFit(groups, n, w) {
+  const g = groups.slice();
+  const drop = i => g.splice(i, 1);
+  let guard = 0;
+  while (g.length > n && guard++ < 6) {
+    const last = g[g.length - 1], L = w.length;
+    if (last.txt === 'e' && last.i1 === L && g.length > 1) { drop(g.length - 1); continue; }
+    if (last.txt === 'ue' && last.i1 === L && g.length > 1) { drop(g.length - 1); continue; }
+    if (last.txt === 'e' && /^(s|d)$/.test(w.slice(last.i1)) && g.length > 1) { drop(g.length - 1); continue; }
+    const mid = g.findIndex((x, i) => i > 0 && i < g.length - 1 && x.txt === 'e');
+    if (mid > 0) { drop(mid); continue; }
+    break;
+  }
+  guard = 0;
+  while (g.length < n && guard++ < 6) {
+    const i = g.findIndex(x => x.txt.length >= 2);
+    if (i < 0) break;
+    const x = g[i];
+    g.splice(i, 1, {i0: x.i0, i1: x.i0 + 1, txt: x.txt[0]}, {i0: x.i0 + 1, i1: x.i1, txt: x.txt.slice(1)});
+  }
+  return g;
+}
+function enWord(W, vi, wi, opts) {
+  const low = W.low;
+  const segs = enSegs(opts.hints ? opts.hints.get(low) : null);
+  let has = segs.some(x => x.t === 'V');
+  let groups = enGroups(low);
+  if (!has) groups.forEach(g => segs.push({t: 'V', s: ({a:'æ', e:'ɛ', i:'ɪ', o:'ɒ', u:'ʌ', y:'ɪ'})[g.txt[0]] || 'ə', st: 0}));
+  const nuc = []; segs.forEach((x, i) => { if (x.t === 'V') nuc.push(i); });
+  if (has) groups = enFit(groups, nuc.length, low);
+  const syls = []; let start = 0;
+  nuc.forEach((ni, k) => {
+    const nx = nuc[k + 1];
+    const end = nx === undefined ? segs.length : nx - enOnsetLen(segs.slice(ni + 1, nx));
+    syls.push({a: start, n: ni, b: end}); start = end;
+  });
+  const L = low.length, ortho = [];
+  if (groups.length === syls.length) {
+    let pos = 0;
+    groups.forEach((g, k) => {
+      const nx = groups[k + 1];
+      let endC = L;
+      if (nx) {
+        let cons = low.slice(g.i1, nx.i0);
+        const lastVow = Math.max(...[...'aeiouy'].map(c => cons.lastIndexOf(c)));
+        if (lastVow >= 0) cons = cons.slice(lastVow + 1);
+        let toNext = cons.length ? 1 : 0;
+        if (/(ch|ph|th|sh|wh|qu)$/.test(cons)) toNext = 2;
+        else if (/ck$/.test(cons)) toNext = 1;
+        else if (cons.length >= 2 && 'bdfgkpt'.includes(cons[cons.length - 2]) && 'lr'.includes(cons[cons.length - 1])) toNext = 2;
+        endC = nx.i0 - Math.min(toNext, cons.length);
+      }
+      ortho.push({c0: pos, v0: g.i0, v1: g.i1, c1: endC}); pos = endC;
+    });
+  } else {
+    const n = syls.length;
+    for (let k = 0; k < n; k++) { const a = Math.round(k * L / n), b = Math.round((k + 1) * L / n); ortho.push({c0: a, v0: a, v1: b, c1: b}); }
+  }
+  return {syls, segs, ortho};
+}
+function buildVerseEN(raw, vi, opts, ov) {
+  const words = []; let m, last = 0;
+  WRE.lastIndex = 0;
+  while ((m = WRE.exec(raw))) {
+    if (words.length) { const pc = pclass(raw.slice(last, m.index)); if (pc > words[words.length-1].pa) words[words.length-1].pa = pc; }
+    const disp = m[0].replace(/['’]/g, '');
+    words.push({disp, low: disp.toLowerCase(), pa: 0, ms: []}); last = m.index + m[0].length;
+  }
+  if (!words.length) return null;
+  { const pc = pclass(raw.slice(last)); if (pc > words[words.length-1].pa) words[words.length-1].pa = pc; }
+  const ms = [];
+  words.forEach((W, wi) => {
+    const r = enWord(W, vi, wi, opts);
+    W.u = []; W.syls = [];
+    const fl = EN_CL0.has(W.low) ? 0 : (EN_CL1.has(W.low) ? 1 : 2);
+    r.syls.forEach((sy, k) => {
+      const o = r.ortho[k], u0 = W.u.length;
+      const on = r.segs.slice(sy.a, sy.n), co = r.segs.slice(sy.n + 1, sy.b), V = r.segs[sy.n];
+      const put = (list, a, b) => {
+        if (!list.length) { if (b > a) W.u.push({k: 'C', ph: '', i0: a, i1: b}); return; }
+        if (b - a < list.length) { list.forEach((s, i) => W.u.push({k: 'C', ph: s.s, i0: i ? b : a, i1: b})); return; }
+        const step = (b - a) / list.length;
+        list.forEach((s, i) => W.u.push({k: 'C', ph: s.s, i0: Math.round(a + i * step), i1: Math.round(a + (i + 1) * step)}));
+      };
+      put(on, o.c0, o.v0);
+      const nucA = W.u.length;
+      W.u.push({k: 'V', b: V.s, q: V.s, i0: o.v0, i1: o.v1});
+      put(co, o.v1, o.c1);
+      W.syls.push({u0, u1: W.u.length, nucA, nucB: nucA, v: enLane(V.s), q: V.s, st: V.st || 0, i0: o.c0, i1: o.c1});
+    });
+    let si = W.syls.findIndex(s => s.st === 2); if (si < 0) si = 0;
+    W.si = W.syls.length ? si : -1; W.lvl = fl;
+    if (W.si >= 0) {
+      const S = W.syls[W.si];
+      let cons = ''; for (let q = S.nucA; q < W.u.length; q++) { const x = W.u[q]; cons += x.k === 'V' ? x.b : x.ph; }
+      const lastS = W.syls[W.syls.length - 1];
+      W.rk = {cons, ass: S.v + (W.si < W.syls.length - 1 ? '-' + lastS.v : ''), v: S.v, fin: null};
+    }
+    W.syls.forEach((S, k) => {
+      const lvl = k === W.si ? fl : (S.st === 1 && fl === 2 ? 1 : 0);
+      ms.push({parts: [{wi, si: k, str: k === W.si, lvl, v: S.v, q: S.q}], text: W.disp.slice(S.i0, S.i1), j: [], jinfo: [], dj: null, pause: 0});
+      W.ms[k] = ms.length - 1;
+    });
+  });
+  if (!ms.length) return null;
+  ms.forEach(M => { M.v = M.parts[0].v; M.q = M.parts[0].q; M.lvl = M.parts[0].lvl; });
+  let bound = -1;
+  for (let wi = 0; wi < words.length - 1; wi++) {
+    if (!words[wi].pa) continue;
+    for (let k = wi; k > bound; k--) { const W = words[k]; if (W.lvl >= 1 && W.si >= 0) { ms[W.ms[W.si]].lvl = 3; break; } }
+    bound = wi;
+  }
+  let p = -1;
+  for (let k = ms.length - 1; k >= 0; k--) if (ms[k].lvl >= 1 && ms[k].parts[0].str) { p = k; break; }
+  if (p < 0) p = ms.length - 1;
+  ms[p].lvl = 3;
+  const n = ms.length;
+  ms.forEach((M, k) => { M.slot = k + 1; });
+  for (let k = 0; k < n - 1; k++) {
+    const a = ms[k].parts[0].wi, b = ms[k + 1].parts[0].wi;
+    let pa = 0; for (let q = a; q < b; q++) pa = Math.max(pa, words[q].pa);
+    ms[k].pauseAfter = pa;
+  }
+  ms[n - 1].pauseAfter = words[words.length - 1].pa;
+  let rw = null;
+  for (let k = words.length - 1; k >= 0; k--) { const W = words[k]; if (W.si >= 0 && W.ms[W.si] === p) { rw = k; break; } }
+  const enjAuto = words[words.length - 1].pa === 0, enjSet = ov.enj.has(vi);
+  return {vi, raw, words, ms, junc: [], p, P: p + 1, n, N: n, type: p === n - 1 ? 'masculina' : 'femenina', rw, keys: rw !== null ? words[rw].rk : null,
+    enj: enjSet ? ov.enj.get(vi) : enjAuto, enjAuto, enjSet};
+}
+
+function parsePoem(text, opts, ov) {
+  let lines = text.replace(/\r/g, '').split('\n');
+  let title = null;
+  const fi = lines.findIndex(l => l.trim());
+  if (fi >= 0 && /[A-ZÁÉÍÓÚÑ]/.test(lines[fi]) && lines[fi] === lines[fi].toUpperCase() && lines[fi + 1] !== undefined && !lines[fi + 1].trim()) {
+    title = lines[fi].trim(); lines = lines.slice(fi + 1);
+  }
+  const verses = []; let gap = 0;
+  lines.forEach(L => {
+    if (!L.trim()) { if (verses.length) gap++; return; }
+    const v = opts.lang === 'fr' ? buildVerseFR(L.trim(), verses.length, opts, ov) : opts.lang === 'de' ? buildVerseDE(L.trim(), verses.length, opts, ov) : opts.lang === 'en' ? buildVerseEN(L.trim(), verses.length, opts, ov) : buildVerse(L.trim(), verses.length, opts, ov);
+    if (!v) return;
+    v.row = verses.length + (verses.length ? 0 : 0);
+    v.gapBefore = gap > 0 && verses.length > 0;
+    gap = 0;
+    verses.push(v);
+  });
+  let row = 0;
+  verses.forEach((v, i) => { if (i && v.gapBefore) row += 0.7; v.row = row; row += 1; });
+
+  // rimas
+  const links = [];
+  const hasCons = new Set();
+  verses.forEach((V, j) => {
+    if (!V.keys) return;
+    for (let i = j-1; i >= Math.max(0, j-8); i--) {
+      const U = verses[i];
+      if (U.keys && U.keys.cons === V.keys.cons) {
+        links.push({kind:'end', type:'cons', a:{v:i, m:U.p}, b:{v:j, m:V.p}, ass:V.keys.ass, key:V.keys.cons});
+        hasCons.add(i); hasCons.add(j); break;
+      }
+    }
+  });
+  verses.forEach((V, j) => {
+    if (!V.keys || V.keys.cons.length < 2) return;
+    for (let d = -1; d <= 1; d++) {
+      const U = verses[j+d]; if (!U) continue;
+      U.words.forEach((W, wi) => {
+        if (wi === U.rw || W.lvl < 2 || W.si < 0 || W.ms[W.si] === undefined) return;
+        const k = rhymeKeys(W);
+        if (k.cons === V.keys.cons) {
+          links.push({kind:'int', type:'cons', a:{v:j, m:V.p}, b:{v:j+d, m:W.ms[W.si]}, ass:V.keys.ass, key:V.keys.cons, word:W.disp});
+          hasCons.add(j);
+        }
+      });
+    }
+  });
+  verses.forEach((V, j) => {
+    if (!V.keys || hasCons.has(j)) return;
+    for (let i = j-1; i >= Math.max(0, j-4); i--) {
+      const U = verses[i];
+      if (U.keys && !hasCons.has(i) && U.keys.ass === V.keys.ass) {
+        links.push({kind:'end', type:'ass', a:{v:i, m:U.p}, b:{v:j, m:V.p}, ass:V.keys.ass, key:V.keys.ass}); break;
+      }
+    }
+  });
+  return {verses, links, title};
+}
+
+function wordsOf(text, lang) {
+  const out = new Set(); let m;
+  if (lang === 'fr') {
+    const re = /[A-Za-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u00FF\u0153\u0152'\u2019]+/g;
+    while ((m = re.exec(text))) { const core = m[0].split(/['\u2019]/).pop().toLowerCase(); if (/[aeiouyàâäéèêëîïôöùûüÿœæ]/.test(core)) out.add(core); }
+    return [...out];
+  }
+  WRE.lastIndex = 0;
+  while ((m = WRE.exec(text))) out.add(m[0].replace(/['\u2019\u00B7]/g, '').toLowerCase());
+  return [...out];
+}
+// transcripción IPA de eSpeak → lista de vocales con acento y cualidad
+function parseIPA(s) {
+  const V = {a:'a', e:'e', 'ɛ':'e', i:'i', 'ɪ':'i', o:'o', 'ɔ':'o', u:'u', 'ʊ':'u'};
+  const out = []; let st = false;
+  for (const ch of s) {
+    if (ch === 'ˈ') { st = true; continue; }
+    if (ch === 'ˌ') continue;
+    if (V[ch]) { out.push({b: V[ch], q: ch === 'ɛ' ? 'ɛ' : (ch === 'ɔ' ? 'ɔ' : null), st}); st = false; }
+  }
+  return out;
+}
+return {parsePoem, syllabify, buildVerse, wordsOf, parseIPA};
+})();
+
+
+/* ===================================================================
+   PARTITURA  ·  capas: métrica, aliteración, timbre, ecos
+   =================================================================== */
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const HUE = {'æ':44, a:44, e:10, i:322, o:205, u:160, 'ɛ':10, 'ɔ':205, 'œ':28, 'ø':28, y:322, 'ə':0};
+const LANES = {es: ['a', 'e', 'i', 'o', 'u'], it: ['a', 'ɛ', 'e', 'i', 'ɔ', 'o', 'u'], fr: ['a', 'ɛ', 'e', 'œ', 'ø', 'ə', 'i', 'y', 'ɔ', 'o', 'u'], de: ['a', 'ɛ', 'e', 'œ', 'ø', 'ə', 'i', 'y', 'ɔ', 'o', 'u'], en: ['a', 'æ', 'ɛ', 'e', 'ə', 'i', 'ɔ', 'o', 'u']};
+const vcol = (v, al = 1) => v === 'ə' ? `hsla(0, 0%, 66%, ${al})` : ('ɛɔœyæ'.includes(v) ? `hsla(${HUE[v]}, 55%, 80%, ${al})` : `hsla(${HUE[v] ?? 0}, 70%, 66%, ${al})`);
+const ESPEAK_URL = window.ESPEAK_URL || new URL('espeak-ng.js', location.href).href;
+const ES = {ready: null, mod: null, factory: null, cache: {it: new Map(), fr: new Map(), de: new Map(), en: new Map()}};
+const VOICE = {it: 'it', fr: 'fr', de: 'de', en: 'en-gb'};
+function loadEspeak() {
+  if (ES.ready) return ES.ready;
+  ES.ready = (async () => {
+    const get = u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.arrayBuffer(); });
+    const [f, a, b] = await Promise.all([import(ESPEAK_URL), get('espeak-1.wasm'), get('espeak-2.wasm')]);
+    const buf = new Uint8Array(a.byteLength + b.byteLength);
+    buf.set(new Uint8Array(a), 0); buf.set(new Uint8Array(b), a.byteLength);
+    ES.mod = await WebAssembly.compile(buf);
+    ES.factory = f.default;
+  })();
+  return ES.ready;
+}
+async function phonemize(words, voice) {
+  await loadEspeak();
+  const es = await ES.factory({
+    instantiateWasm(imports, receive) { WebAssembly.instantiate(ES.mod, imports).then(i => receive(i, ES.mod)); return {}; },
+    print() {}, printErr() {},
+    arguments: ['--phonout', 'out', '-q', '--ipa=3', '-v', VOICE[voice] || voice, words.join('.\n') + '.']
+  });
+  return es.FS.readFile('out', {encoding: 'utf8'}).split('\n');
+}
+const LVLNAME = ['átona', 'acento débil', 'acento léxico', 'acento de grupo'];
+const LM = 34, RM = 64, GAP = 7, STAFF = GAP * 4;
+const ROWH = 16 + STAFF + 34, STANZA = 18;
+const LAYERS = [['met', 'Métrica'], ['ali', 'Aliteración'], ['tim', 'Timbre y melodía'], ['eco', 'Ecos']];
+// timbre: modo de articulación
+const CLASS = {'ʁ':'vib', 'ʒ':'sib', z:'sib', v:'fri', 'ŋ':'nas', m:'nas', n:'nas', 'ɲ':'nas', l:'lat', 'ʎ':'lat', 'dʒ':'afr', ts:'afr', dz:'afr', 'ɾ':'vib', r:'vib', s:'sib', 'ʃ':'sib', 'tʃ':'afr', p:'osr', t:'osr', k:'osr', ks:'osr', b:'oso', d:'oso', g:'oso', f:'fri', x:'fri'};
+const CLS = {
+  nas:{name:'nasales', col:'#c79bf2'}, lat:{name:'laterales', col:'#6fd6b8'}, vib:{name:'vibrantes', col:'#f39a6b'},
+  sib:{name:'sibilantes', col:'#7fb2ff'}, afr:{name:'africadas', col:'#f2d36b'}, osr:{name:'oclusivas sordas', col:'#ef6f7c'},
+  oso:{name:'oclusivas sonoras', col:'#e7a7b5'}, fri:{name:'fricativas', col:'#b5e07a'}
+};
+const ALI_HUES = [44, 205, 10, 140, 285, 330, 175, 25, 240, 95, 0, 260];
+const READ = {'ʁ':'r', 'ʒ':'j', z:'z', v:'v', 'ʎ':'gl', 'dʒ':'g', ts:'z', dz:'z', k:'k', s:'s', b:'b', d:'d', g:'g', p:'p', t:'t', f:'f', x:'j', 'ʃ':'y', 'ɾ':'r', r:'rr', 'ɲ':'ñ', 'tʃ':'ch', ks:'x', m:'m', n:'n', l:'l'};
+const rd = ph => READ[ph] || ph;
+const P = {
+  A: {id:'A', ov:{j:new Map(), enj:new Map(), e:new Map(), g:new Map()}, opts:{asp:false, lang:'es'}, poem:null, solo:null, off:new Set(), timOnly:true, timOn:true, timCo:true, timMel:true},
+  B: {id:'B', ov:{j:new Map(), enj:new Map(), e:new Map(), g:new Map()}, opts:{asp:false, lang:'en', modern:false}, poem:null, solo:null, off:new Set(), timOnly:true, timOn:true, timCo:true, timMel:true}
+};
+let layer = 'met', hover = null, curTab = 'A', alignEnd = false;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const letterOf = n => { let s = ''; n++; while (n > 0) { const r = (n - 1) % 26; s = String.fromCharCode(65 + r) + s; n = Math.floor((n - 1) / 26); } return s; };
+
+/* ---------- unidades de cada sílaba métrica, con su papel ---------- */
+function unitsOf(V, M) {
+  const out = [];
+  M.parts.forEach((p, pi) => {
+    const W = V.words[p.wi], S = W.syls[p.si];
+    if (pi === 0 && M.yOnset) {
+      let yw = p.wi - 1; while (yw >= 0 && !V.words[yw].yOn) yw--;
+      if (yw >= 0) out.push({key: `${yw}:0`, txt: V.words[yw].disp + ' ', ph: 'ʃ', role: 'on', wi: yw, si: -1, part: p});
+    }
+    if (pi > 0) out.push({sep: '‿'});
+    for (let q = S.u0; q < S.u1; q++) {
+      const u = W.u[q];
+      const role = u.k === 'V' ? 'v' : (q < S.nucA ? 'on' : 'co');
+      out.push({key: `${p.wi}:${q}`, txt: W.disp.slice(u.i0, u.i1), ph: u.k === 'V' ? null : u.ph, vb: u.k === 'V' ? u.b : null, role, wi: p.wi, si: p.si, part: p});
+    }
+  });
+  return out;
+}
+const stressedPart = p => p.str && p.lvl >= 2;
+
+/* ---------- análisis por capa ---------- */
+function analyse(poem) {
+  const par = new Map();
+  const find = k => { while (par.get(k) !== k) { par.set(k, par.get(par.get(k))); k = par.get(k); } return k; };
+  const add = k => { if (!par.has(k)) par.set(k, k); };
+  poem.links.forEach(L => { const a = L.a.v + ':' + L.a.m, b = L.b.v + ':' + L.b.m; add(a); add(b); par.set(find(a), find(b)); });
+  const groups = new Map();
+  [...par.keys()].forEach(k => { const r = find(k); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(k); });
+  const ord = k => { const [v, m] = k.split(':').map(Number); return v * 1000 + m; };
+  const isEnd = k => { const [v, m] = k.split(':').map(Number); return poem.verses[v].p === m; };
+  const gkey = ks => Math.min(...ks.map(k => { const [v, m] = k.split(':').map(Number); return v * 1000 + (isEnd(k) ? 0 : 500 + m); }));
+  const gl = [...groups.values()].map(ks => ks.sort((x, y) => ord(x) - ord(y))).sort((x, y) => gkey(x) - gkey(y));
+  const node = new Map();
+  gl.forEach((ks, gi) => {
+    const set = new Set(ks);
+    const links = poem.links.filter(L => set.has(L.a.v + ':' + L.a.m));
+    ks.forEach(k => node.set(k, {letter: letterOf(gi), cons: links.some(L => L.type === 'cons'), v: links[0].ass.split('-')[0]}));
+  });
+  const maxP = Math.max(...poem.verses.map(V => V.P));
+  const maxPost = Math.max(...poem.verses.map(V => V.N - V.P));
+  poem.verses.forEach(V => V.sh = alignEnd ? maxP - V.P : 0);
+  const nCols = alignEnd ? maxP + maxPost : Math.max(...poem.verses.map(V => V.N));
+  const cnt = new Array(nCols + 2).fill(0);
+  poem.verses.forEach(V => {
+    const seen = new Set();
+    V.ms.forEach(M => { if (M.lvl >= 2 && M.slot <= V.P && Number.isInteger(M.slot)) seen.add(M.slot + V.sh); });
+    seen.forEach(c => cnt[c]++);
+  });
+  const share = cnt.map(c => c / poem.verses.length);
+  let dom = [];
+  for (let c = 1; c <= nCols; c++) if (share[c] >= 0.5) dom.push(c);
+  if (!dom.length) dom = share.map((s, c) => [s, c]).filter(x => x[1] >= 1 && x[0] > 0).sort((a, b) => b[0] - a[0]).slice(0, 2).map(x => x[1]).sort((a, b) => a - b);
+
+  // aliteración: ataque de sílabas tónicas y de inicio de palabra léxica
+  const occ = [];
+  poem.verses.forEach((V, vi) => {
+    V.ms.forEach((M, k) => {
+      const us = unitsOf(V, M);
+      const seenW = new Set();
+      us.forEach(u => {
+        if (u.sep || u.role !== 'on' || !u.ph || u.si < 0) return;
+        const W = V.words[u.wi];
+        if (seenW.has(u.wi + ':' + u.si)) return;
+        const tonic = u.si === W.si && W.lvl >= 2, initial = u.si === 0 && W.lvl >= 1;
+        if (!tonic && !initial) return;
+        seenW.add(u.wi + ':' + u.si);
+        occ.push({vi, k, key: vi + ':' + u.key, ph: u.ph, tonic});
+      });
+    });
+  });
+  const aliCount = {};
+  occ.forEach(o => aliCount[o.ph] = (aliCount[o.ph] || 0) + 1);
+  const aliRank = Object.entries(aliCount).filter(x => x[1] >= 2).sort((a, b) => b[1] - a[1]);
+  const aliCol = {}; aliRank.forEach(([ph], i) => aliCol[ph] = i < ALI_HUES.length ? `hsl(${ALI_HUES[i]}, 72%, 66%)` : '#aaa59b');
+  const ali = new Map();
+  occ.forEach(o => {
+    if (!aliCol[o.ph]) return;
+    const near = occ.some(q => q !== o && q.ph === o.ph && Math.abs(q.vi - o.vi) <= 1);
+    ali.set(o.key, {ph: o.ph, near});
+  });
+
+  // timbre: recuentos en sílabas tónicas
+  const timCount = {on: {}, co: {}};
+  poem.verses.forEach((V, vi) => V.ms.forEach(M => {
+    unitsOf(V, M).forEach(u => {
+      if (u.sep || !u.ph || !CLASS[u.ph] || !stressedPart(u.part)) return;
+      const c = CLASS[u.ph]; timCount[u.role][c] = (timCount[u.role][c] || 0) + 1;
+    });
+  }));
+
+  // ecos: secuencias de 2 a 5 fonemas en todo el poema (sin cruzar versos)
+  const streams = poem.verses.map((V, vi) => {
+    const s = [];
+    V.ms.forEach(M => unitsOf(V, M).forEach(u => {
+      if (u.sep) return;
+      const ph = u.vb || u.ph; if (!ph) return;
+      s.push({ph, key: vi + ':' + u.key, v: u.role === 'v'});
+    }));
+    return s;
+  });
+  const gram = new Map();
+  streams.forEach(s => {
+    for (let n = 2; n <= 5; n++) for (let i = 0; i + n <= s.length; i++) {
+      const seq = s.slice(i, i + n), g = seq.map(x => x.ph).join('|');
+      if (!seq.some(x => x.v) || seq.every(x => x.v)) continue;
+      if (!gram.has(g)) gram.set(g, {g, n, occ: []});
+      gram.get(g).occ.push(seq.map(x => x.key));
+    }
+  });
+  let grams = [...gram.values()].filter(x => x.occ.length >= (x.n === 2 ? 5 : 3));
+  const byG = new Map(grams.map(x => [x.g, x]));
+  grams = grams.filter(x => {
+    for (const y of grams) if (y.n === x.n + 1 && y.occ.length >= x.occ.length && ('|' + y.g + '|').includes('|' + x.g + '|')) return false;
+    return true;
+  });
+  grams.forEach(x => x.score = x.occ.length * (x.n - 1));
+  grams.sort((a, b) => b.score - a.score || b.n - a.n);
+  grams = grams.slice(0, 12);
+  grams.forEach((x, i) => { x.col = `hsl(${ALI_HUES[i % ALI_HUES.length]}, 72%, 66%)`; x.label = x.g.split('|').map(rd).join(''); });
+  return {node, nCols, share, dom, ali, aliRank, aliCol, timCount, grams, maxP, colName: c => alignEnd ? (c === maxP ? '0' : String(c - maxP)) : String(c)};
+}
+
+/* ---------- color de cada letra según la capa ---------- */
+function colorer(st, V, vi, M) {
+  const an = st.an;
+  if (layer === 'met') return () => null;
+  if (layer === 'ali') return u => {
+    if (u.role !== 'on' || !u.ph) return null;
+    const a = an.ali.get(vi + ':' + u.key);
+    if (!a || (st.solo && st.solo !== a.ph)) return null;
+    return {c: an.aliCol[a.ph], w: a.near ? 700 : 500, op: a.near ? 1 : 0.7};
+  };
+  if (layer === 'tim') {
+    return (u, us) => {
+      if (st.timOnly && !stressedPart(u.part)) return null;
+      if (u.ph && CLASS[u.ph]) {
+        const c = CLASS[u.ph];
+        if ((u.role === 'on' && !st.timOn) || (u.role === 'co' && !st.timCo) || st.off.has(c)) return null;
+        return {c: CLS[c].col, w: 600, op: 1};
+      }
+      if (u.role === 'v' && st.timCo) {
+        // la vocal se tiñe con la coda que la cierra
+        const i = us.indexOf(u);
+        for (let q = i + 1; q < us.length; q++) {
+          const x = us[q]; if (x.sep || x.part !== u.part) break;
+          if (x.role === 'co' && x.ph && CLASS[x.ph] && !st.off.has(CLASS[x.ph])) return {c: CLS[CLASS[x.ph]].col, w: 500, op: 0.75};
+          if (x.role === 'v') continue;
+        }
+      }
+      return null;
+    };
+  }
+  if (layer === 'eco') {
+    const map = st.ecoMap;
+    return u => { const g = map.get(vi + ':' + u.key); return g ? {c: g.col, w: 700, op: 1, ul: true} : null; };
+  }
+}
+function buildEcoMap(st) {
+  if (!st.ecoInit) { st.an.grams.forEach((g, i) => { if (i >= 6) st.off.add(g.g); }); st.ecoInit = true; }
+  const map = new Map();
+  st.an.grams.forEach(g => {
+    if (st.solo ? st.solo !== g.g : st.off.has(g.g)) return;
+    g.occ.forEach(keys => keys.forEach(k => { if (!map.has(k)) map.set(k, g); }));
+  });
+  st.ecoMap = map;
+}
+
+/* ---------- cabecera de la partitura ---------- */
+function header(id) {
+  const st = P[id], an = st.an;
+  $('lay' + id).innerHTML = LAYERS.map(([k, n], i) => `<button class="ly" data-ly="${k}" aria-pressed="${layer === k}" title="Tecla ${i + 1}">${n}</button>`).join('');
+  let h = '';
+  if (layer === 'ali') {
+    h = `<span class="lab">ataques tónicos e iniciales:</span>` + an.aliRank.map(([ph, n]) =>
+      `<button class="ck${st.solo === ph ? ' solo' : ''}" data-solo="${esc(ph)}" aria-pressed="${!st.solo || st.solo === ph}"><i style="background:${an.aliCol[ph]}"></i>${esc(rd(ph))} <b>${n}</b></button>`).join('');
+  } else if (layer === 'tim') {
+    h = `<button class="ck" data-tg="mel" aria-pressed="${st.timMel}" title="Línea que une las vocales tónicas">melodía</button><button class="ck" data-tg="only" aria-pressed="${st.timOnly}">solo tónicas</button><button class="ck" data-tg="on" aria-pressed="${st.timOn}">ataque</button><button class="ck" data-tg="co" aria-pressed="${st.timCo}">coda</button>`;
+    h += Object.keys(CLS).map(c => {
+      const n = (st.timOn ? an.timCount.on[c] || 0 : 0) + (st.timCo ? an.timCount.co[c] || 0 : 0);
+      const nc = an.timCount.co[c] || 0;
+      return `<button class="ck" data-off="${c}" aria-pressed="${!st.off.has(c)}" title="${CLS[c].name}: ${an.timCount.on[c] || 0} en ataque tónico, ${nc} en coda tónica"><i style="background:${CLS[c].col}"></i>${CLS[c].name} <b>${n}</b></button>`;
+    }).join('');
+  } else if (layer === 'eco') {
+    h = `<span class="lab">más repetidas:</span>` + an.grams.map(g =>
+      `<button class="ck${st.solo === g.g ? ' solo' : ''}" data-solo="${esc(g.g)}" aria-pressed="${st.solo ? st.solo === g.g : !st.off.has(g.g)}"><i style="background:${g.col}"></i>-${esc(g.label)}- <b>${g.occ.length}</b></button>`).join('');
+    if (!an.grams.length) h = '<span class="lab">sin secuencias repetidas al menos tres veces</span>';
+  }
+  $('chp' + id).innerHTML = h;
+}
+
+/* ---------- dibujo ---------- */
+function render(id) {
+  const st = P[id], poem = st.poem, sheet = $('sheet' + id);
+  const show = id === 'A' || ($('cmp').checked && !!poem);
+  sheet.hidden = !show || !poem;
+  if (!poem || !show) return;
+  if (!st.an || st.anFor !== poem || st.anAl !== alignEnd) { st.an = analyse(poem); st.anFor = poem; st.anAl = alignEnd; }
+  const an = st.an;
+  if (layer === 'eco') buildEcoMap(st);
+  header(id);
+  const harm = layer !== 'met';
+  const lanes = LANES[st.opts.lang] || LANES.es, LANE = {}; lanes.forEach((v, i) => LANE[v] = i);
+  const GAP = lanes.length > 7 ? 5 : 7;
+  const STAFF = GAP * (lanes.length - 1), ROWH = 16 + STAFF + 34;
+  const laneOf = M => LANE[M.q] !== undefined ? M.q : M.v;
+  const width = $('body' + id).clientWidth || 600;
+  const cw = Math.max(24, Math.min(56, (width - LM - RM) / an.nCols));
+  const x0 = LM, xEnd = LM + an.nCols * cw;
+  const X = s => x0 + (s - 0.5) * cw;
+  const totalH = poem.verses.reduce((h, V, i) => h + ROWH + (i && V.gapBefore ? STANZA : 0), 0) + 12;
+
+  let hd = `<svg width="${width}" height="40" viewBox="0 0 ${width} 40" role="img" aria-label="Densidad de acentos por sílaba">`;
+  for (let c = 1; c <= an.nCols; c++) {
+    const s = an.share[c] || 0, d = an.dom.includes(c);
+    hd += `<rect x="${x0 + (c - 1) * cw + 1}" y="0" width="${cw - 2}" height="40" fill="#e8c46b" opacity="${d ? 0.2 : (s * 0.12).toFixed(3)}"/>`;
+    hd += `<rect x="${x0 + (c - 1) * cw + 4}" y="${36 - 12 * s}" width="${cw - 8}" height="${12 * s}" fill="${d ? '#e8c46b' : '#6f6b64'}" opacity="${d ? 0.85 : 0.6}"/>`;
+    hd += `<text x="${X(c)}" y="12" font-size="11" text-anchor="middle" fill="${d ? '#e8c46b' : '#6f6b64'}" font-weight="${d ? 500 : 400}">${an.colName(c)}</text>`;
+    if (d) hd += `<text x="${X(c)}" y="22" font-size="9" text-anchor="middle" fill="#e8c46b">${Math.round(s * 100)}%</text>`;
+  }
+  hd += `<text x="${xEnd + 10}" y="12" font-size="10" fill="#6f6b64">síl.</text><text x="${xEnd + 38}" y="12" font-size="10" fill="#6f6b64">rima</text></svg>`;
+  $('cols' + id).innerHTML = hd;
+  $('cols' + id).classList.toggle('fade', harm);
+
+  const cnt = {}; poem.verses.forEach(V => cnt[V.N] = (cnt[V.N] || 0) + 1);
+  const mets = Object.keys(cnt).sort((a, b) => b - a).map(k => `${cnt[k]}×${k}`).join(' ');
+  const LN = {es: 'español', it: 'italiano', fr: 'francés', de: 'alemán', en: 'inglés'};
+  $('tit' + id).innerHTML = `<b>${poem.title ? esc(poem.title.charAt(0) + poem.title.slice(1).toLowerCase()) : 'Poema ' + id}</b><span>${id} · ${LN[st.opts.lang]}${st.status ? ' · ' + st.status : ''} · ${poem.verses.length} versos · ${mets} · acentos dominantes en ${an.dom.map(an.colName).join(', ')}${alignEnd ? ' (desde la última tónica)' : ''}</span>`;
+
+  const fStaff = harm ? 0.14 : 0.75, fBand = harm ? 0.25 : 1;
+  let svg = `<svg width="${width}" height="${totalH}" viewBox="0 0 ${width} ${totalH}" role="img" aria-label="Partitura del poema ${id}">`;
+  for (let c = 1; c <= an.nCols; c++) {
+    const s = an.share[c] || 0, d = an.dom.includes(c);
+    svg += `<rect x="${x0 + (c - 1) * cw + 1}" y="0" width="${cw - 2}" height="${totalH}" fill="#e8c46b" opacity="${((d ? 0.075 : s * 0.05) * fBand).toFixed(4)}"/>`;
+  }
+  let y = 6;
+  poem.verses.forEach((V, vi) => {
+    if (vi && V.gapBefore) y += STANZA;
+    const SX = s => X(s + V.sh), xS = x0 + V.sh * cw;
+    const top = y + 16, lane = v => top + (LANE[v] !== undefined ? LANE[v] : LANE[v === 'ɛ' ? 'e' : v === 'ɔ' ? 'o' : v]) * GAP, vEnd = x0 + (V.N + V.sh) * cw;
+    svg += `<g class="vr"><rect class="hl" x="2" y="${y}" width="${width - 4}" height="${ROWH - 4}" fill="rgba(236,231,221,.035)" rx="3"/>`;
+    svg += `<text x="${x0 - 10}" y="${top + STAFF / 2 + 4}" font-size="11" text-anchor="end" fill="#6f6b64">${vi + 1}</text>`;
+    for (let l = 0; l < lanes.length; l++) svg += `<line x1="${xS}" y1="${top + l * GAP}" x2="${vEnd}" y2="${top + l * GAP}" stroke="#6f6b64" stroke-width="${l === 0 || l === lanes.length - 1 ? 0.8 : 0.55}" opacity="${fStaff}"/>`;
+    V.ms.forEach((M, k) => {
+      const pa = M.pauseAfter || 0; if (!pa) return;
+      const bx = k < V.n - 1 ? (SX(M.slot) + SX(V.ms[k+1].slot)) / 2 : vEnd;
+      const op = harm ? 0.3 : 1;
+      svg += `<line x1="${bx}" y1="${top - 3}" x2="${bx}" y2="${top + STAFF + 3}" stroke="#aaa59b" opacity="${op}"/>`;
+      if (pa === 2) svg += `<line x1="${bx + 3}" y1="${top - 3}" x2="${bx + 3}" y2="${top + STAFF + 3}" stroke="#aaa59b" opacity="${op}"/>`;
+    });
+    // melodía: en métrica, todas las notas; en timbre, solo las tónicas
+    const melo = layer === 'tim' ? (st.timMel ? V.ms.filter(M => M.lvl >= 2) : []) : V.ms;
+    const mOp = layer === 'met' ? 0.55 : (layer === 'tim' ? 0.6 : 0.1);
+    if (melo.length > 1) svg += `<polyline points="${melo.map(M => SX(M.slot).toFixed(1) + ',' + lane(laneOf(M))).join(' ')}" fill="none" stroke="#ece7dd" stroke-width="1" opacity="${mOp}" stroke-linejoin="round"/>`;
+    if (V.type === 'aguda') svg += `<g class="nt" data-p="${id}" data-v="${vi}" data-k="-1"><circle cx="${SX(V.P + 1)}" cy="${lane('i')}" r="9" fill="transparent"/><circle class="hd" cx="${SX(V.P + 1)}" cy="${lane('i')}" r="3.6" fill="none" stroke="#aaa59b" stroke-dasharray="1.6 1.6" opacity="${harm ? 0.3 : 1}"/></g>`;
+    V.ms.forEach((M, k) => {
+      const x = SX(M.slot), yy = lane(laneOf(M)), c = vcol(laneOf(M));
+      const r = [3, 3, 4.6, 6.2][M.lvl];
+      const on = hover && hover.id === id && hover.vi === vi && hover.k === k;
+      const us = unitsOf(V, M);
+      let g = `<g class="nt${on ? ' on' : ''}" data-p="${id}" data-v="${vi}" data-k="${k}"><circle cx="${x}" cy="${yy}" r="10" fill="transparent"/>`;
+      if (layer === 'met') {
+        g += M.lvl === 0 ? `<circle class="hd" cx="${x}" cy="${yy}" r="${r}" fill="#121215" stroke="${c}" stroke-width="1.3"/>` : `<circle class="hd" cx="${x}" cy="${yy}" r="${r}" fill="${c}"/>`;
+        if (M.lvl === 3) g += `<text x="${x}" y="${top - 5}" font-size="12" text-anchor="middle" fill="#ece7dd">&gt;</text>`;
+        if (M.q && M.q.includes('\u0303')) g += `<text x="${x}" y="${yy - r - 2}" font-size="10" text-anchor="middle" fill="${c}">~</text>`;
+        if (M.q && M.q.includes('ː')) g += `<line x1="${x - r - 1}" y1="${yy - r - 3}" x2="${x + r + 1}" y2="${yy - r - 3}" stroke="${c}" stroke-width="1.4"/>`;
+        if (M.q && /^[aɑɔoeɛ]ː?[ɪʊʏøɐ]/.test(M.q)) g += `<path d="M${x - r - 1} ${yy + r + 3} Q${x} ${yy + r + 7} ${x + r + 1} ${yy + r + 3}" fill="none" stroke="${c}" stroke-width="1.2"/>`;
+        if (M.j.length) g += `<path d="M${x - 4} ${top + STAFF + 6} Q${x} ${top + STAFF + 9.5} ${x + 4} ${top + STAFF + 6}" fill="none" stroke="#aaa59b" stroke-width=".9"/>`;
+        const rn = an.node.get(vi + ':' + k);
+        if (rn && k !== V.p) {
+          g += `<circle cx="${x}" cy="${yy}" r="${r + 3.2}" fill="none" stroke="${vcol(rn.v)}" stroke-width="1.3"${rn.cons ? '' : ' stroke-dasharray="2 2"'}/>`;
+          g += `<text x="${x + r + 4}" y="${yy - r - 1}" font-size="9" font-weight="500" fill="${vcol(rn.v)}">${rn.letter}</text>`;
+        }
+      } else if (layer === 'tim' && M.lvl >= 2) {
+        // nota = vocal; acorde = consonantes que la rodean
+        const sp = M.parts.find(p => p.str && p.lvl >= 2) || M.parts[0];
+        const mine = us.filter(u => !u.sep && u.part === sp && u.ph && CLASS[u.ph] && !st.off.has(CLASS[u.ph]));
+        const onC = st.timOn ? mine.filter(u => u.role === 'on') : [];
+        const coC = st.timCo ? mine.filter(u => u.role === 'co') : [];
+        const R = r + 1;
+        coC.forEach((u, i) => { g += `<circle cx="${x}" cy="${yy}" r="${R + 3 + i * 2.6}" fill="none" stroke="${CLS[CLASS[u.ph]].col}" stroke-width="2.2"/>`; });
+        onC.forEach((u, i) => { g += `<path d="M${x - R - 3 - i * 4} ${yy - 3.5} L${x - R - 0.5 - i * 4} ${yy} L${x - R - 3 - i * 4} ${yy + 3.5}" fill="none" stroke="${CLS[CLASS[u.ph]].col}" stroke-width="2"/>`; });
+        g += `<circle class="hd" cx="${x}" cy="${yy}" r="${R}" fill="${c}"/>`;
+      } else {
+        let drawn = false;
+        if (layer === 'ali') {
+          const hit = us.map(u => (!u.sep && u.role === 'on' && u.ph) ? an.ali.get(vi + ':' + u.key) : null).find(a => a && (!st.solo || st.solo === a.ph));
+          if (hit) {
+            const R0 = hit.near ? 8.5 : 6.5, col = an.aliCol[hit.ph];
+            g += `<circle class="hd" cx="${x}" cy="${yy}" r="${R0}" fill="${col}" opacity="${hit.near ? 1 : 0.6}"/>`;
+            g += `<text x="${x}" y="${yy + 3.6}" font-size="${hit.near ? 11 : 9.5}" font-weight="600" text-anchor="middle" fill="#121214">${esc(rd(hit.ph))}</text>`;
+            drawn = true;
+          }
+        }
+        if (!drawn) g += `<circle class="hd" cx="${x}" cy="${yy}" r="${M.lvl >= 2 ? 3 : 2}" fill="#6f6b64" opacity="${harm ? 0.35 : 1}"/>`;
+      }
+      g += `</g>`;
+      svg += g;
+      // letra, coloreada por la capa
+      const col = colorer(st, V, vi, M);
+      const last = M.parts[M.parts.length - 1], nx = V.ms[k+1];
+      const hy = nx && nx.parts[0].wi === last.wi && !nx.yOnset && !nx.yLink ? '-' : '';
+      let tsp = '', plain = '';
+      us.forEach(u => {
+        if (u.sep) { tsp += `<tspan>${u.sep}</tspan>`; plain += u.sep; return; }
+        plain += u.txt;
+        const cc = col(u, us);
+        tsp += cc ? `<tspan fill="${cc.c}" font-weight="${cc.w}" fill-opacity="${cc.op}"${cc.ul ? ' text-decoration="underline"' : ''}>${esc(u.txt)}</tspan>` : `<tspan>${esc(u.txt)}</tspan>`;
+      });
+      if (hy) { tsp += '<tspan>-</tspan>'; plain += '-'; }
+      const lim = (k < V.n - 1 ? Math.min(cw, (SX(V.ms[k+1].slot) - x) * 2) : cw) - 3;
+      const fit = plain.length * 7.2 > lim ? ` textLength="${lim.toFixed(1)}" lengthAdjust="spacingAndGlyphs"` : '';
+      const cls = harm ? 'ul s' : `ul ${M.lvl ? 'l' + M.lvl : 's'}`;
+      svg += `<text class="${cls}" x="${x}" y="${top + STAFF + 22}" text-anchor="middle"${fit}>${tsp}</text>`;
+    });
+    if (V.enj && vi < poem.verses.length - 1) {
+      const lk = V.ms[V.n - 1], lx = SX(lk.slot), ly = lane(laneOf(lk)) + 6;
+      svg += `<path d="M${lx + 4} ${ly} Q${(lx + xEnd + 14) / 2} ${ly + 12} ${xEnd + 6} ${ly + 2}" fill="none" stroke="#aaa59b" stroke-width="1.1" opacity="${harm ? 0.3 : 1}"${V.enjSet ? '' : ' stroke-dasharray="3 2.5"'}/>`;
+    }
+    if (vi && poem.verses[vi - 1].enj) {
+      const fm = V.ms[0], fx = SX(fm.slot), fy = lane(laneOf(fm)) + 6;
+      svg += `<path d="M${x0 - 6} ${fy + 2} Q${(x0 - 6 + fx) / 2} ${fy + 12} ${fx - 4} ${fy}" fill="none" stroke="#aaa59b" stroke-width="1.1" opacity="${harm ? 0.3 : 1}"${poem.verses[vi - 1].enjSet ? '' : ' stroke-dasharray="3 2.5"'}/>`;
+    }
+    svg += `<text x="${xEnd + 18}" y="${top + STAFF / 2 + 4}" font-size="12" text-anchor="middle" fill="#aaa59b">${V.N}</text>`;
+    const en = an.node.get(vi + ':' + V.p);
+    if (en) {
+      const bx = xEnd + 34, by = top + STAFF / 2 - 9, c = vcol(en.v), wdt = Math.max(18, 9 + en.letter.length * 8);
+      svg += en.cons ? `<rect x="${bx}" y="${by}" width="${wdt}" height="18" rx="2" fill="${c}"/><text x="${bx + wdt / 2}" y="${by + 13}" font-size="11" font-weight="500" text-anchor="middle" fill="#121214">${en.letter}</text>`
+                     : `<rect x="${bx + 0.5}" y="${by + 0.5}" width="${wdt - 1}" height="17" rx="2" fill="none" stroke="${c}"/><text x="${bx + wdt / 2}" y="${by + 13}" font-size="11" font-weight="500" text-anchor="middle" fill="${c}">${en.letter}</text>`;
+    } else svg += `<text x="${xEnd + 43}" y="${top + STAFF / 2 + 4}" font-size="12" text-anchor="middle" fill="#6f6b64">–</text>`;
+    svg += `</g>`;
+    y += ROWH;
+  });
+  svg += `</svg>`;
+  $('body' + id).innerHTML = svg;
+}
+
+function compose(id) {
+  const st = P[id], text = $('txt' + id).value;
+  st.opts.hints = null; st.status = '';
+  if (st.opts.lang !== 'es' && text.trim()) {
+    const cache = ES.cache[st.opts.lang];
+    const words = ENGINE.wordsOf(text, st.opts.lang), miss = words.filter(w => !cache.has(w));
+    if (miss.length && !st.fail) {
+      st.status = 'cargando el motor fonético…';
+      const tok = st.tok = (st.tok || 0) + 1;
+      phonemize(miss, st.opts.lang).then(lines => {
+        miss.forEach((w, i) => cache.set(w, st.opts.lang === 'it' ? ENGINE.parseIPA(lines[i] || '') : (lines[i] || '')));
+        if (st.tok === tok) compose(id);
+      }).catch(err => { console.warn(err); st.fail = true; if (st.tok === tok) compose(id); });
+    } else if (st.fail) st.status = 'motor fonético no disponible: acentos por reglas';
+    st.opts.hints = cache;
+  }
+  st.poem = text.trim() ? ENGINE.parsePoem(text, st.opts, st.ov) : null;
+  st.an = null; st.ecoInit = false; st.off.clear(); st.solo = null;
+  layoutCols(); render(id);
+}
+function layoutCols() {
+  const two = $('cmp').checked && !!P.B.poem;
+  const mainW = document.querySelector('main').clientWidth;
+  $('sheets').style.setProperty('--cols', two && mainW > 1000 ? 2 : 1);
+}
+function renderAll() { layoutCols(); render('A'); render('B'); }
+function setLayer(l) { layer = l; ['A', 'B'].forEach(id => { P[id].solo = null; P[id].off.clear(); P[id].ecoInit = false; }); renderAll(); caption(); }
+
+/* ---------- pie de lectura ---------- */
+function caption() {
+  const who = $('capWho'), line = $('capLine'), det = $('capDet');
+  if (!hover) {
+    who.textContent = '';
+    line.innerHTML = '<span class="s">Pasá el cursor por una nota para leer su sílaba.</span>';
+    det.textContent = layer === 'met' ? 'Clic en una sinalefa: la separa · clic en una dialefa: la une · clic en la última nota: encabalgamiento'
+      : 'Clic en un botón de la cabecera: aislarlo o apagarlo';
+    return;
+  }
+  const st = P[hover.id], V = st.poem.verses[hover.vi];
+  who.textContent = `${hover.id} · verso ${V.vi + 1} · ${V.N} sílabas métricas · final ${V.type}`;
+  line.innerHTML = V.ms.map((M, k) => `<span class="${M.lvl ? 'l' + M.lvl : 's'}${k === hover.k ? ' on' : ''}">${esc(M.text)}</span>`).join('<i>·</i>');
+  const bits = [];
+  const enjTxt = () => V.enj ? `encabalgado${V.enjSet ? '' : ' (probable)'} · clic para quitar` : 'sin encabalgamiento · clic para marcar';
+  if (hover.k < 0) { bits.push(`<em>sílaba ${V.N}</em> · se cuenta por el final agudo`); bits.push(enjTxt()); }
+  else {
+    const M = V.ms[hover.k];
+    bits.push(`<em>sílaba ${M.slot <= V.P ? Math.round(M.slot) : V.N} de ${V.N}</em>`);
+    bits.push(`${LVLNAME[M.lvl]} (${M.lvl})`);
+    bits.push(`vocal ${M.q || M.v}`);
+    const us = unitsOf(V, M).filter(u => !u.sep && u.ph && CLASS[u.ph]);
+    const on = us.filter(u => u.role === 'on'), co = us.filter(u => u.role === 'co');
+    if (on.length) bits.push('ataque ' + on.map(u => `/${rd(u.ph)}/ ${CLS[CLASS[u.ph]].name.replace(/s$/, '').replace(/es$/, '')}`).join(', '));
+    if (co.length) bits.push('coda ' + co.map(u => `/${rd(u.ph)}/ ${CLS[CLASS[u.ph]].name.replace(/s$/, '').replace(/es$/, '')}`).join(', '));
+    if (M.yOnset) bits.push('la y se apoya en la vocal siguiente');
+    if (M.yLink) bits.push('la y final de la palabra anterior pasa a esta sílaba');
+    const act = layer === 'met';
+    if (M.es) bits.push(`e muda contada${act ? ' · clic para no contarla' : ''}`);
+    (M.ej || []).forEach(E => bits.push(`e muda sin contar (${E.why === 'final' ? 'final de verso' : E.why === 'moderna' ? 'lectura moderna' : 'muda'})${act ? ' · clic para contarla' : ''}`));
+    if (M.gl) bits.push(`sinéresis${act ? ' · clic para diéresis' : ''}`);
+    if (M.dg) bits.push(`diéresis${act ? ' · clic para sinéresis' : ''}`);
+    M.jinfo.filter(J => J.why === 'elision').forEach(() => bits.push(`elisión de e muda${act ? ' · clic para contarla' : ''}`));
+    if (M.dj && M.dj.why === 'elision') bits.push(`e muda contada ante vocal${act ? ' · clic para elidirla' : ''}`);
+    M.jinfo.filter(J => J.why !== 'elision').forEach(J => bits.push(`sinalefa${J.why === 'asp' ? ' pese a h aspirada' : J.why === 'semi' ? ' ante semiconsonante' : ''}${layer === 'met' ? ' · clic para separar' : ''}`));
+    if (M.dj && M.dj.why !== 'elision') bits.push(`dialefa${M.dj.why === 'asp' ? ' por h aspirada' : M.dj.why === 'semi' ? ' ante semiconsonante' : ''}${layer === 'met' ? ' · clic para unir' : ''}`);
+    st.poem.links.forEach(L => {
+      const o = (L.a.v === V.vi && L.a.m === hover.k) ? L.b : ((L.b.v === V.vi && L.b.m === hover.k) ? L.a : null);
+      if (!o) return;
+      const U = st.poem.verses[o.v], sp = U.ms[o.m].parts.find(q => q.str) || U.ms[o.m].parts[0];
+      bits.push(`rima ${L.type === 'cons' ? 'consonante -' + L.key.replace(/ɾ/g, 'r').replace(/ʃ/g, 'll') : 'asonante ' + L.key} ${L.kind === 'int' ? 'interna' : 'final'} con v. ${U.vi + 1}, «${esc(U.words[sp.wi].disp)}»`);
+    });
+    if (layer === 'met' && hover.k === V.n - 1 && !M.j.length && !M.dj && !M.es && !(M.ej && M.ej.length) && !M.gl && !M.dg) bits.push(enjTxt());
+  }
+  det.innerHTML = bits.join(' · ');
+}
+
+/* ---------- interacción ---------- */
+function target(e) { const g = e.target.closest && e.target.closest('.nt'); return g ? {id: g.dataset.p, vi: +g.dataset.v, k: +g.dataset.k, g} : null; }
+let lastOn = null;
+['A', 'B'].forEach(id => {
+  const body = $('body' + id);
+  body.addEventListener('mouseover', e => {
+    const t = target(e); if (!t) return;
+    if (lastOn) lastOn.classList.remove('on');
+    t.g.classList.add('on'); lastOn = t.g;
+    hover = {id: t.id, vi: t.vi, k: t.k}; caption();
+  });
+  body.addEventListener('mouseleave', () => { if (lastOn) lastOn.classList.remove('on'); lastOn = null; hover = null; caption(); });
+  body.addEventListener('click', e => {
+    if (layer !== 'met') return;
+    const t = target(e); if (!t) return;
+    const st = P[t.id], V = st.poem.verses[t.vi];
+    if (t.k >= 0) {
+      const M = V.ms[t.k];
+      if (M.j.length) st.ov.j.set(M.jinfo[M.jinfo.length - 1].jid, 'dia');
+      else if (M.dj) st.ov.j.set(M.dj.jid, 'sin');
+      else if (M.es) st.ov.e.set(M.es.eid, false);
+      else if (M.ej && M.ej.length) st.ov.e.set(M.ej[M.ej.length - 1].eid, true);
+      else if (M.gl) st.ov.g.set(M.gl, true);
+      else if (M.dg) st.ov.g.set(M.dg, false);
+      else if (t.k === V.n - 1) st.ov.enj.set(V.vi, !V.enj);
+      else return;
+    } else st.ov.enj.set(V.vi, !V.enj);
+    compose(t.id);
+    hover = {id: t.id, vi: t.vi, k: Math.min(t.k, st.poem.verses[t.vi].ms.length - 1)};
+    caption();
+  });
+  $('lay' + id).addEventListener('click', e => { const b = e.target.closest('[data-ly]'); if (b) setLayer(b.dataset.ly); });
+  $('chp' + id).addEventListener('click', e => {
+    const st = P[id], b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.solo !== undefined) {
+      const k = b.dataset.solo;
+      if (layer === 'eco' && e.altKey) { st.off.has(k) ? st.off.delete(k) : st.off.add(k); }
+      else st.solo = st.solo === k ? null : k;
+    } else if (b.dataset.off) { const c = b.dataset.off; st.off.has(c) ? st.off.delete(c) : st.off.add(c); }
+    else if (b.dataset.tg === 'mel') st.timMel = !st.timMel;
+    else if (b.dataset.tg === 'only') st.timOnly = !st.timOnly;
+    else if (b.dataset.tg === 'on') st.timOn = !st.timOn;
+    else if (b.dataset.tg === 'co') st.timCo = !st.timCo;
+    render(id);
+  });
+});
+function tab(id) {
+  curTab = id;
+  ['A', 'B'].forEach(k => { $('tab' + k).setAttribute('aria-selected', k === id); $('txt' + k).hidden = k !== id; });
+  $('asp').checked = P[id].opts.asp;
+  $('lang').value = P[id].opts.lang;
+  $('asp').disabled = P[id].opts.lang !== 'es';
+  $('modern').checked = !!P[id].opts.modern; $('modern').disabled = P[id].opts.lang !== 'fr';
+}
+$('modern').addEventListener('change', e => { P[curTab].opts.modern = e.target.checked; hover = null; compose(curTab); caption(); });
+$('lang').addEventListener('change', e => { P[curTab].opts.lang = e.target.value; P[curTab].ov.j.clear(); P[curTab].ov.enj.clear(); P[curTab].ov.e.clear(); P[curTab].ov.g.clear(); $('asp').disabled = e.target.value !== 'es'; $('modern').disabled = e.target.value !== 'fr'; hover = null; compose(curTab); caption(); });
+$('tabA').addEventListener('click', () => tab('A'));
+$('tabB').addEventListener('click', () => tab('B'));
+const deb = {};
+['A', 'B'].forEach(id => $('txt' + id).addEventListener('input', () => {
+  clearTimeout(deb[id]);
+  deb[id] = setTimeout(() => { P[id].ov.j.clear(); P[id].ov.enj.clear(); P[id].ov.e.clear(); P[id].ov.g.clear(); P[id].solo = null; P[id].off.clear(); hover = null; compose(id); caption(); }, 500);
+}));
+$('cmp').addEventListener('change', () => { hover = null; renderAll(); caption(); });
+$('asp').addEventListener('change', e => { P[curTab].opts.asp = e.target.checked; hover = null; compose(curTab); caption(); });
+$('resetOv').addEventListener('click', () => { ['A', 'B'].forEach(id => { P[id].ov.j.clear(); P[id].ov.enj.clear(); P[id].ov.e.clear(); P[id].ov.g.clear(); compose(id); }); hover = null; caption(); });
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') return;
+  const i = '1234'.indexOf(e.key); if (i >= 0) setLayer(LAYERS[i][0]);
+});
+$('alignEnd').addEventListener('change', e => { alignEnd = e.target.checked; hover = null; renderAll(); caption(); });
+function pinState() { document.body.classList.toggle('pinned', !$('panel').hidden && window.innerWidth > 760); }
+$('close').addEventListener('click', () => { $('panel').hidden = true; $('open').hidden = false; pinState(); renderAll(); });
+$('open').addEventListener('click', () => { $('panel').hidden = false; $('open').hidden = true; pinState(); renderAll(); });
+if (window.innerWidth <= 760) { $('panel').hidden = true; $('open').hidden = false; }
+let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { pinState(); renderAll(); }, 120); });
+pinState(); tab('A');
+compose('A'); compose('B'); caption();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(renderAll);
+})();
+
+</script>
+
+<script>
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+</script>
+</body>
+</html>
