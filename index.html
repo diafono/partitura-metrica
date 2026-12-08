@@ -193,6 +193,7 @@ To the Father through the features of men's faces.</textarea>
     <label class="row"><span>Lengua de este poema</span><select id="lang" class="sel"><option value="es">Español</option><option value="it">Italiano</option><option value="fr">Francés</option><option value="de">Alemán</option><option value="en">Inglés</option></select></label>
     <label class="row"><span>e muda: lectura moderna</span><input type="checkbox" id="modern"></label>
     <label class="row"><span>Alinear por la última tónica</span><input type="checkbox" id="alignEnd"></label>
+    <label class="row" title="Desmarcado: altura sinestésica (a arriba, u abajo). Marcado: tono característico de cada vocal, en Hz (Wolf, Helmholtz)."><span>Melodía por altura acústica (Hz)</span><input type="checkbox" id="acoustic"></label>
     <label class="row"><span>Comparar A y B</span><input type="checkbox" id="cmp" checked></label>
     <label class="row"><span>h aspirada (Siglo de Oro) en este poema</span><input type="checkbox" id="asp"></label>
     <button class="btn" id="resetOv">Quitar correcciones</button>
@@ -201,7 +202,7 @@ To the Father through the features of men's faces.</textarea>
     <button class="btn" id="typesReset">Restaurar tabla</button>
     <h2>Cómo se lee</h2>
     <div class="legend">
-      <div><svg viewBox="0 0 48 30"><g stroke="#6f6b64" stroke-width=".7"><path d="M0 3H48M0 9H48M0 15H48M0 21H48M0 27H48"/></g><text x="0" y="5" font-size="5.5" fill="#aaa59b">a</text><text x="0" y="29" font-size="5.5" fill="#aaa59b">u</text></svg><span>Una línea por vocal. En español, cinco: a arriba, después e, i, o, y u abajo. En italiano, siete: a, ɛ, e, i, ɔ, o, u; las abiertas en tono más claro. En francés, once: a, ɛ, e, œ, ø, ə, i, y, ɔ, o, u; la nasal lleva ~ sobre la nota. En alemán, las mismas once; la vocal larga lleva una raya encima y el diptongo un arco debajo. En inglés, nueve: a, æ, ɛ, e, ə, i, ɔ, o, u.</span></div>
+      <div><svg viewBox="0 0 48 30"><g stroke="#6f6b64" stroke-width=".7"><path d="M0 3H48M0 9H48M0 15H48M0 21H48M0 27H48"/></g><text x="0" y="5" font-size="5.5" fill="#aaa59b">a</text><text x="0" y="29" font-size="5.5" fill="#aaa59b">u</text></svg><span>Una línea por vocal. En español, cinco, en dos escalas. Altura sinestésica (la predeterminada): a arriba, después e, i, o, y u abajo, por apertura y viveza. Altura acústica (casilla del panel): el tono característico de cada vocal, de i 2304 Hz arriba a e 1792, a 896, o 448 y u 176 Hz abajo, con las líneas separadas según el intervalo real (valores de Oskar Wolf, 1871). En las otras lenguas, la altura acústica usa a Wolf para el alemán y a Helmholtz para el resto; las vocales que esas tablas no dan llevan una línea punteada y un valor estimado. En italiano, siete: a, ɛ, e, i, ɔ, o, u; las abiertas en tono más claro. En francés, once: a, ɛ, e, œ, ø, ə, i, y, ɔ, o, u; la nasal lleva ~ sobre la nota. En alemán, las mismas once; la vocal larga lleva una raya encima y el diptongo un arco debajo. En inglés, nueve: a, æ, ɛ, e, ə, i, ɔ, o, u.</span></div>
       <div><svg viewBox="0 0 48 30"><path d="M6 21 L18 9 L30 15 L42 3" fill="none" stroke="#aaa59b" stroke-width="1"/><circle cx="6" cy="21" r="3" fill="none" stroke="hsl(205,70%,66%)" stroke-width="1.3"/><circle cx="18" cy="9" r="3" fill="hsl(10,70%,66%)"/><circle cx="30" cy="15" r="4.5" fill="hsl(322,70%,66%)"/><circle cx="42" cy="3" r="6" fill="hsl(44,70%,66%)"/></svg><span>Cada sílaba es una nota sobre su vocal. Hueca: átona. Llena chica: acento débil. Llena: acento léxico. Grande: acento de grupo. La línea une la melodía.</span></div>
       <div><svg viewBox="0 0 48 30"><text x="18" y="9" font-size="11" fill="#ece7dd">&gt;</text><circle cx="22" cy="20" r="6" fill="hsl(44,70%,66%)"/></svg><span>Signo de acento: el último antes de una pausa o del final.</span></div>
       <div><svg viewBox="0 0 48 30"><rect x="16" y="0" width="16" height="30" fill="#e8c46b" opacity=".16"/><text x="24" y="20" font-size="9" text-anchor="middle" fill="#e8c46b">6</text></svg><span>Columna teñida: cuántos versos llevan acento léxico en esa sílaba. Resaltada con porcentaje: más de la mitad.</span></div>
@@ -1341,7 +1342,18 @@ const P = {
   A: {id:'A', ov:{j:new Map(), enj:new Map(), e:new Map(), g:new Map()}, opts:{asp:false, lang:'es'}, poem:null, solo:null, off:new Set(), timOnly:true, timOn:true, timCo:true, timMel:true},
   B: {id:'B', ov:{j:new Map(), enj:new Map(), e:new Map(), g:new Map()}, opts:{asp:false, lang:'en', modern:false}, poem:null, solo:null, off:new Set(), timOnly:true, timOn:true, timCo:true, timMel:true}
 };
-let layer = 'met', hover = null, curTab = 'A', alignEnd = false;
+let layer = 'met', hover = null, curTab = 'A', alignEnd = false, acoustic = false;
+// Escala acústica: tono característico de cada vocal (Hz), según la tradición de Helmholtz.
+// W = Oskar Wolf, «Sprache und Ohr» (1871), tabla de los sonidos autosonantes; H = Helmholtz, citado en la Encyclopaedia Britannica (1911);
+// ≈ = estimado: ninguna de esas tablas da la vocal, se ubica entre sus vecinas.
+const HZT = {
+  es: {u: [176, 'W'], o: [448, 'W'], a: [896, 'W'], e: [1792, 'W'], i: [2304, 'W']},
+  de: {u: [176, 'W'], o: [448, 'W'], 'ɔ': [635, '≈'], a: [896, 'W'], 'ø': [1088, 'W'], 'œ': [1088, 'W'], 'ə': [1024, '≈'], 'ɛ': [1536, 'H'], y: [1584, 'W'], e: [1792, 'W'], i: [2304, 'W']},
+  fr: {u: [170, 'H'], o: [470, 'H'], 'ɔ': [665, '≈'], a: [940, 'H'], 'ø': [1024, 'H'], 'œ': [1024, 'H'], 'ə': [1024, '≈'], 'ɛ': [1536, 'H'], y: [1536, 'H'], e: [1920, 'H'], i: [2304, 'H']},
+  it: {u: [170, 'H'], o: [470, 'H'], 'ɔ': [665, '≈'], a: [940, 'H'], 'ɛ': [1536, 'H'], e: [1920, 'H'], i: [2304, 'H']},
+  en: {u: [170, 'H'], o: [470, 'H'], 'ɔ': [665, '≈'], a: [940, 'H'], 'ə': [1024, '≈'], 'æ': [1200, '≈'], 'ɛ': [1536, 'H'], e: [1920, 'H'], i: [2304, 'H']}
+};
+const HZ = HZT.es;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const letterOf = n => { let s = ''; n++; while (n > 0) { const r = (n - 1) % 26; s = String.fromCharCode(65 + r) + s; n = Math.floor((n - 1) / 26); } return s; };
 
@@ -1762,6 +1774,10 @@ function render(id) {
   const harm = layer !== 'met';
   const lanes = LANES[st.opts.lang] || LANES.es, LANE = {}; lanes.forEach((v, i) => LANE[v] = i);
   const GAP = lanes.length > 7 ? 5 : 7;
+  const hz = HZT[st.opts.lang] || HZT.es;
+  const ac = acoustic && lanes.every(v => hz[v]);
+  const lgHi = Math.log2(hz.i[0]), lgLo = Math.log2(hz.u[0]);
+  const laneOff = v => ac ? (lgHi - Math.log2(hz[v][0])) / (lgHi - lgLo) * GAP * (lanes.length - 1) : LANE[v] * GAP;
   const STAFF = GAP * (lanes.length - 1), ROWH = 16 + STAFF + 34;
   const laneOf = M => LANE[M.q] !== undefined ? M.q : M.v;
   const width = $('body' + id).clientWidth || 600;
@@ -1785,7 +1801,8 @@ function render(id) {
   const cnt = {}; poem.verses.forEach(V => cnt[V.N] = (cnt[V.N] || 0) + 1);
   const mets = Object.keys(cnt).sort((a, b) => b - a).map(k => `${cnt[k]}×${k}`).join(' ');
   const LN = {es: 'español', it: 'italiano', fr: 'francés', de: 'alemán', en: 'inglés'};
-  $('tit' + id).innerHTML = `<b>${poem.title ? esc(poem.title.charAt(0) + poem.title.slice(1).toLowerCase()) : 'Poema ' + id}</b><span>${id} · ${LN[st.opts.lang]}${st.status ? ' · ' + st.status : ''} · ${poem.verses.length} versos · ${mets} · acentos dominantes en ${an.dom.map(an.colName).join(', ')}${alignEnd ? ' (desde la última tónica)' : ''}</span>`;
+  const scaleTxt = ac ? ' · altura acústica' : ' · altura sinestésica';
+  $('tit' + id).innerHTML = `<b>${poem.title ? esc(poem.title.charAt(0) + poem.title.slice(1).toLowerCase()) : 'Poema ' + id}</b><span>${id} · ${LN[st.opts.lang]}${scaleTxt}${st.status ? ' · ' + st.status : ''} · ${poem.verses.length} versos · ${mets} · acentos dominantes en ${an.dom.map(an.colName).join(', ')}${alignEnd ? ' (desde la última tónica)' : ''}</span>`;
 
   {
     const f = an.forms, out = [];
@@ -1810,10 +1827,18 @@ function render(id) {
     if (vi && V.gapBefore) y += STANZA;
     if (labAt.has(vi)) { y += LAB; svg += `<text x="${x0}" y="${y + 2}" font-size="10.5" fill="#e8c46b" opacity=".85">${esc(labAt.get(vi))}</text>`; }
     const SX = s => X(s + V.sh), xS = x0 + V.sh * cw;
-    const top = y + 16, lane = v => top + (LANE[v] !== undefined ? LANE[v] : LANE[v === 'ɛ' ? 'e' : v === 'ɔ' ? 'o' : v]) * GAP, vEnd = x0 + (V.N + V.sh) * cw;
+    const top = y + 16, lane = v => top + laneOff(LANE[v] !== undefined ? v : (v === 'ɛ' ? 'e' : v === 'ɔ' ? 'o' : v)), vEnd = x0 + (V.N + V.sh) * cw;
     svg += `<g class="vr"><rect class="hl" x="2" y="${y}" width="${width - 4}" height="${ROWH - 4}" fill="rgba(236,231,221,.035)" rx="3"/>`;
     svg += `<text x="${x0 - 10}" y="${top + STAFF / 2 + 4}" font-size="11" text-anchor="end" fill="#6f6b64">${vi + 1}</text>`;
-    for (let l = 0; l < lanes.length; l++) svg += `<line x1="${xS}" y1="${top + l * GAP}" x2="${vEnd}" y2="${top + l * GAP}" stroke="#6f6b64" stroke-width="${l === 0 || l === lanes.length - 1 ? 0.8 : 0.55}" opacity="${fStaff}"/>`;
+    const drawn = new Map();
+    lanes.forEach((v, l) => {
+      const ly = top + laneOff(v), key = ly.toFixed(1);
+      if (drawn.has(key)) { drawn.get(key).push(v); return; }
+      drawn.set(key, [v]);
+      const est = ac && hz[v][1] === '≈';
+      svg += `<line x1="${xS}" y1="${ly}" x2="${vEnd}" y2="${ly}" stroke="#6f6b64" stroke-width="${l === 0 || l === lanes.length - 1 ? 0.8 : 0.55}" opacity="${fStaff}"${est ? ' stroke-dasharray="2 3"' : ''}/>`;
+    });
+    if (vi === 0 && (ac || lanes.length <= 7)) drawn.forEach((vs, key) => { svg += `<text x="${xS - 3}" y="${+key + 2.2}" font-size="6.5" text-anchor="end" fill="#6f6b64">${vs.join('·')}</text>`; });
     V.ms.forEach((M, k) => {
       const pa = M.pauseAfter || 0; if (!pa) return;
       const bx = k < V.n - 1 ? (SX(M.slot) + SX(V.ms[k+1].slot)) / 2 : vEnd;
@@ -1959,7 +1984,8 @@ function caption() {
     const M = V.ms[hover.k];
     bits.push(`<em>sílaba ${M.slot <= V.P ? Math.round(M.slot) : V.N} de ${V.N}</em>`);
     bits.push(`${LVLNAME[M.lvl]} (${M.lvl})`);
-    bits.push(`vocal ${M.q || M.v}`);
+    { const hzl = HZT[st.opts.lang] || HZT.es, key = hzl[M.q] ? M.q : M.v, h = hzl[key];
+      bits.push(`vocal ${M.q || M.v}${acoustic && h ? ' · ' + (h[1] === '≈' ? '≈' : '') + h[0] + ' Hz' + (h[1] === 'W' ? ' (Wolf)' : h[1] === 'H' ? ' (Helmholtz)' : ' (estimado)') : ''}`); }
     const us = unitsOf(V, M).filter(u => !u.sep && u.ph && CLASS[u.ph]);
     const on = us.filter(u => u.role === 'on'), co = us.filter(u => u.role === 'co');
     if (on.length) bits.push('ataque ' + on.map(u => `/${rd(u.ph)}/ ${CLS[CLASS[u.ph]].name.replace(/s$/, '').replace(/es$/, '')}`).join(', '));
@@ -2057,6 +2083,7 @@ window.addEventListener('keydown', e => {
   const i = '1234'.indexOf(e.key); if (i >= 0) setLayer(LAYERS[i][0]);
 });
 $('alignEnd').addEventListener('change', e => { alignEnd = e.target.checked; hover = null; renderAll(); caption(); });
+$('acoustic').addEventListener('change', e => { acoustic = e.target.checked; hover = null; renderAll(); caption(); });
 parseTypes(TYPES_DEFAULT);
 $('types').value = TYPES_DEFAULT;
 $('types').addEventListener('input', () => { clearTimeout(deb.types); deb.types = setTimeout(() => { parseTypes($('types').value); typesVer++; renderAll(); caption(); }, 400); });
